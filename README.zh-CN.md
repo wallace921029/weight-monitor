@@ -8,6 +8,25 @@
 
 <p align="center"><a href="README.md">English</a> | 简体中文</p>
 
+## 界面预览
+
+<table>
+  <tr>
+    <th width="25%">体重记录</th>
+    <th width="25%">BMI 与热量</th>
+    <th width="25%">广场</th>
+    <th width="25%">BMI 分布（深色）</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/zh/log.webp" alt="体重记录"></td>
+    <td><img src="docs/screenshots/zh/bmi.webp" alt="BMI 与热量"></td>
+    <td><img src="docs/screenshots/zh/plaza.webp" alt="广场"></td>
+    <td><img src="docs/screenshots/zh/distribution-dark.webp" alt="BMI 分布（深色）"></td>
+  </tr>
+</table>
+
+<p align="center"><sub>图中昵称和数据均为虚构的演示数据。</sub></p>
+
 ## 功能
 
 - **体重记录**：每天一条，查看趋势曲线、近 7 天、近 30 天和累计变化，全部历史记录单独一页。
@@ -149,6 +168,7 @@ src/              前端
 backend/src/      后端与 MCP 服务
 src/lib/i18n/     界面文案（zh.ts、en.ts）
 backend/test/     后端测试
+docs/screenshots/ README 里的截图
 scripts/dev.sh    本地开发启动脚本
 docker-compose.yml、Dockerfile、nginx.conf    部署
 ```

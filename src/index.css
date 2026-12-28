@@ -186,6 +186,11 @@ body::before {
 /* The default mask padding makes large numbers noticeably taller */
 number-flow-react {
   --number-flow-mask-height: 0.1em;
+  margin-right: -0.12em;
+}
+/* The sides of the mask fade out, so italic digits need room before the right one */
+number-flow-react::part(fraction) {
+  padding-right: 0.12em;
 }
 
 /* Keep toasts above the tab bar on phones */

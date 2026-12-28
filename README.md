@@ -8,6 +8,25 @@
 
 <p align="center">English | <a href="README.zh-CN.md">简体中文</a></p>
 
+## Screenshots
+
+<table>
+  <tr>
+    <th width="25%">Weight log</th>
+    <th width="25%">BMI and calories</th>
+    <th width="25%">Community</th>
+    <th width="25%">BMI distribution (dark)</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/en/log.webp" alt="Weight log"></td>
+    <td><img src="docs/screenshots/en/bmi.webp" alt="BMI and calories"></td>
+    <td><img src="docs/screenshots/en/plaza.webp" alt="Community"></td>
+    <td><img src="docs/screenshots/en/distribution-dark.webp" alt="BMI distribution (dark)"></td>
+  </tr>
+</table>
+
+<p align="center"><sub>All names and figures are made-up demo data.</sub></p>
+
 ## Features
 
 - **Weight log**: one record per day, with a trend chart, the change over 7 days, 30 days and in total, and a page with the whole history.
@@ -149,6 +168,7 @@ src/              Frontend
 backend/src/      Backend and MCP server
 src/lib/i18n/     Interface text (zh.ts, en.ts)
 backend/test/     Backend tests
+docs/screenshots/ Images in this README
 scripts/dev.sh    Local development script
 docker-compose.yml, Dockerfile, nginx.conf    Deployment
 ```
