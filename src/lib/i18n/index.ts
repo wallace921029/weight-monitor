@@ -31,6 +31,13 @@ function apply() {
         : "en";
   document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
   document.title = getMessages().appName;
+  // The name under the home screen icon
+  document
+    .querySelector('link[rel="manifest"]')
+    ?.setAttribute(
+      "href",
+      language === "zh" ? "/manifest.webmanifest" : "/manifest.en.webmanifest",
+    );
   dayjs.locale(language === "zh" ? "zh-cn" : "en");
   listeners.forEach((notify) => notify());
 }
