@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { getLanguage, setPreference, useMessages } from "@/lib/i18n";
 import { chooseTheme, isDark } from "@/lib/theme";
 
-// For the screens before the account page, where the full choices live
+// For the screens before the app, whose settings page has the full choices
 export function QuickSettings() {
   const t = useMessages();
   const [dark, setDark] = useState(isDark);

@@ -98,8 +98,12 @@ export default function AppLayout() {
     });
   }
 
-  // The history belongs to the first tab
-  const tab = pathname === "/history" ? "/" : pathname;
+  // Pages without a tab of their own highlight the one they belong to
+  const parents: Record<string, string> = {
+    "/history": "/",
+    "/settings": "/account",
+  };
+  const tab = parents[pathname] ?? pathname;
 
   if (user === undefined) {
     return failed ? (

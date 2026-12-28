@@ -17,7 +17,7 @@
 - **Multiple users**: sign up by email; the admin controls who can join with an invite code and invite link.
 - **AI access**: built-in MCP server.
 - **Interface**: mobile-first, liquid glass navigation, light and dark themes that follow the system or can be fixed, and three color palettes (lime, green, orange).
-- **Languages**: Chinese and English, following the system by default and switchable on the Me page or the sign-in page. Error messages and MCP tool descriptions follow the request's `Accept-Language`.
+- **Languages**: Chinese and English, following the system by default and switchable under Me → Settings or on the sign-in page. Error messages and MCP tool descriptions follow the request's `Accept-Language`.
 
 ## Add to your phone's home screen
 

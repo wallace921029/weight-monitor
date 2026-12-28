@@ -229,6 +229,11 @@ export const zh = {
     admin: "管理员",
     member: "成员",
     editProfile: "编辑资料",
+    repository: "GitHub 仓库",
+  },
+  settings: {
+    title: "设置",
+    hint: "配色、外观、语言",
     palette: "配色",
     lime: "青柠",
     green: "活力绿",

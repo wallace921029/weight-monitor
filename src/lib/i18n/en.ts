@@ -224,6 +224,11 @@ export const en: Messages = {
     admin: "Admin",
     member: "Member",
     editProfile: "Edit profile",
+    repository: "GitHub repository",
+  },
+  settings: {
+    title: "Settings",
+    hint: "Colors, appearance and language",
     palette: "Colors",
     lime: "Lime",
     green: "Green",
