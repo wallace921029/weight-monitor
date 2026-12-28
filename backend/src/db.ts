@@ -9,6 +9,7 @@ export interface WeightRecord {
 }
 
 export type Gender = "male" | "female";
+export type Activity = "sedentary" | "light" | "moderate" | "high";
 
 export interface User {
   id: number;
@@ -91,6 +92,10 @@ export function openDatabase(path: string) {
       `);
     }
 
+    if (tableExists("users") && !hasColumn("users", "activity")) {
+      db.exec("ALTER TABLE users ADD COLUMN activity TEXT");
+    }
+
     db.exec(`
       CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY,
@@ -100,7 +105,8 @@ export function openDatabase(path: string) {
         height REAL,
         nickname TEXT,
         gender TEXT,
-        birthday TEXT
+        birthday TEXT,
+        activity TEXT
       ) STRICT;
       CREATE UNIQUE INDEX IF NOT EXISTS users_nickname
         ON users (nickname COLLATE NOCASE);
@@ -283,6 +289,23 @@ export function openDatabase(path: string) {
         "SELECT date, weight FROM weights WHERE user_id = ? ORDER BY date",
         userId,
       ),
+    // The plaza compares three records, so the rest of a history stays unread:
+    // the first, the latest and the last one up to the cutoff
+    comparedRecords(userId: number, cutoff: string) {
+      const select = "SELECT date, weight FROM weights WHERE user_id = ?";
+      return {
+        first: get<WeightRecord>(`${select} ORDER BY date LIMIT 1`, userId),
+        latest: get<WeightRecord>(
+          `${select} ORDER BY date DESC LIMIT 1`,
+          userId,
+        ),
+        baseline: get<WeightRecord>(
+          `${select} AND date <= ? ORDER BY date DESC LIMIT 1`,
+          userId,
+          cutoff,
+        ),
+      };
+    },
     save: (userId: number, date: string, weight: number) =>
       get<WeightRecord>(
         `INSERT INTO weights (user_id, date, weight) VALUES (?, ?, ?)
@@ -303,6 +326,20 @@ export function openDatabase(path: string) {
       )!.height,
     saveHeight(userId: number, height: number) {
       run("UPDATE users SET height = ? WHERE id = ?", height, userId);
+    },
+    // What the energy estimate needs besides the weight
+    getBody: (userId: number) =>
+      get<{
+        height: number | null;
+        activity: Activity | null;
+        gender: Gender;
+        birthday: string;
+      }>(
+        "SELECT height, activity, gender, birthday FROM users WHERE id = ?",
+        userId,
+      )!,
+    saveActivity(userId: number, activity: Activity) {
+      run("UPDATE users SET activity = ? WHERE id = ?", activity, userId);
     },
 
     close: () => db.close(),

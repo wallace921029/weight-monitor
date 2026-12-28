@@ -1,11 +1,15 @@
 import { api } from "@/lib/api";
+import type { Activity } from "@/lib/energy";
 
-export async function getHeight() {
-  const { data } = await api.get<{ height: number | null }>("/profile");
-  return data.height;
+export interface BodyProfile {
+  height: number | null;
+  activity: Activity | null;
 }
 
-export async function saveHeight(height: number) {
-  const { data } = await api.put<{ height: number }>("/profile", { height });
-  return data.height;
-}
+export const getProfile = async () =>
+  (await api.get<BodyProfile>("/profile")).data;
+
+export const saveProfile = async (changes: {
+  height?: number;
+  activity?: Activity;
+}) => (await api.put<BodyProfile>("/profile", changes)).data;

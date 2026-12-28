@@ -58,7 +58,7 @@ export function healthyWeightRange(height: number) {
 }
 
 // Midpoint of the healthy range 18.5–23.9
-const HEALTHY_MIDDLE = 21.2;
+export const HEALTHY_MIDDLE = 21.2;
 
 export function healthyMiddleWeight(height: number) {
   return HEALTHY_MIDDLE * squareMeters(height);

@@ -2,20 +2,25 @@ import dayjs from "dayjs";
 import { ChevronRightIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Link } from "react-router";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { isEditable, type WeightRecord } from "@/lib/weights";
 import { formatChange, formatWeight } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useMessages } from "@/lib/i18n";
 
-const PAGE_SIZE = 14;
+// Days covered by the preview, and rows added at a time on the history page
+const RECENT_DAYS = 7;
+const PAGE_SIZE = 180;
 
 interface Props {
   records: WeightRecord[];
   onSelect: (date: string) => void;
+  // Only the last days, with a link to all records
+  preview?: boolean;
 }
 
-export function WeightHistory({ records, onSelect }: Props) {
+export function WeightHistory({ records, onSelect, preview }: Props) {
   const [limit, setLimit] = useState(PAGE_SIZE);
   const t = useMessages();
 
@@ -26,18 +31,38 @@ export function WeightHistory({ records, onSelect }: Props) {
     }))
     .reverse()
     .map((row, order) => ({ ...row, order }));
+  const since = dayjs()
+    .subtract(RECENT_DAYS - 1, "day")
+    .format("YYYY-MM-DD");
+  const shown = preview
+    ? rows.filter((row) => row.date >= since)
+    : rows.slice(0, limit);
   const months = new Map<string, typeof rows>();
-  for (const row of rows.slice(0, limit)) {
+  for (const row of shown) {
     const month = row.date.slice(0, 7);
     months.set(month, [...(months.get(month) ?? []), row]);
   }
 
   return (
-    <section className="border-t pt-8 lg:border-0 lg:pt-0">
-      <h2 className="text-base font-semibold">{t.history.title}</h2>
-      <p className="mt-0.5 text-xs text-muted-foreground">
-        {t.history.locked}
-      </p>
+    <section className={cn(preview && "border-t pt-8")}>
+      {preview && (
+        <>
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-base font-semibold">{t.history.title}</h2>
+            <span className="text-xs text-muted-foreground">
+              {t.history.recent}
+            </span>
+          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {t.history.locked}
+          </p>
+          {shown.length === 0 && (
+            <p className="pt-5 pb-2 text-center text-muted-foreground">
+              {t.history.noneRecent}
+            </p>
+          )}
+        </>
+      )}
 
       {[...months].map(([month, items]) => (
         <div key={month}>
@@ -53,7 +78,10 @@ export function WeightHistory({ records, onSelect }: Props) {
                   animate={{
                     opacity: 1,
                     x: 0,
-                    transition: { delay: (row.order % PAGE_SIZE) * 0.04 },
+                    // Rows further down appear together rather than ever later
+                    transition: {
+                      delay: Math.min(row.order % PAGE_SIZE, 12) * 0.04,
+                    },
                   }}
                   exit={{ opacity: 0, x: 80, height: 0, overflow: "hidden" }}
                 >
@@ -103,14 +131,27 @@ export function WeightHistory({ records, onSelect }: Props) {
         </div>
       ))}
 
-      {rows.length > limit && (
-        <Button
-          variant="ghost"
-          className="mt-1 h-11 w-full rounded-2xl text-muted-foreground"
-          onClick={() => setLimit(limit + PAGE_SIZE)}
+      {preview ? (
+        <Link
+          to="/history"
+          className={buttonVariants({
+            variant: "ghost",
+            className: "mt-1 h-11 w-full rounded-2xl text-muted-foreground",
+          })}
         >
-          {t.history.more}
-        </Button>
+          {t.history.all(rows.length)}
+          <ChevronRightIcon />
+        </Link>
+      ) : (
+        rows.length > limit && (
+          <Button
+            variant="ghost"
+            className="mt-1 h-11 w-full rounded-2xl text-muted-foreground"
+            onClick={() => setLimit(limit + PAGE_SIZE)}
+          >
+            {t.history.more}
+          </Button>
+        )
       )}
     </section>
   );

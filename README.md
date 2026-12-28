@@ -10,9 +10,10 @@
 
 ## Features
 
-- **Weight log**: one record per day, with a trend chart and the change over 7 days, 30 days and in total.
+- **Weight log**: one record per day, with a trend chart, the change over 7 days, 30 days and in total, and a page with the whole history.
 - **BMI**: graded by the Chinese adult standard WS/T 428-2013 (underweight <18.5, normal 18.5–23.9, overweight 24–27.9, obese ≥28, same for men and women). Shows how far the next goal is; the final goal is BMI 21.2, the middle of the healthy range. Confetti when you get closer to it than last time.
-- **Community**: members are ranked by total change, percentage, last 30 days or BMI. Only nickname, current weight, BMI and changes are shown, never the history.
+- **Calories**: basal metabolic rate and, once an activity level is chosen, the daily total (Mifflin-St Jeor, from gender, age, height and latest weight) with a suggested intake range by BMI: 70–80% of the total when overweight, but not under 1500 kcal for men or 1200 for women (or the basal rate where that is lower), after China's 2024 guideline on adult obesity; 110–120% when underweight; and in between a gentle move towards BMI 21.2, never below the basal rate. Diets show the theoretical weekly loss. For adults only, and visible only to yourself.
+- **Community**: members are ranked by total change, percentage, last 30 days or BMI. Only nickname, current weight, BMI and changes are shown, never the history. The BMI tab shows where everyone sits across the four categories: an avatar each for up to 20 members, a histogram beyond that. Each ranking lists the top 20 and yourself; by BMI, the closest to 21.2 ranks first.
 - **Multiple users**: sign up by email; the admin controls who can join with an invite code and invite link.
 - **AI access**: built-in MCP server.
 - **Interface**: mobile-first, liquid glass navigation, light and dark themes that follow the system or can be fixed, and three color palettes (lime, green, orange).
@@ -128,7 +129,7 @@ Generate an access token on the Me page and add the config shown there to your a
 
 | Tool | Parameters | Description |
 | --- | --- | --- |
-| `get_weights` | `days` (default 30) | Weight records, height and current BMI |
+| `get_weights` | `days` (default 30) | Weight records, height, current BMI, estimated energy use and suggested intake |
 | `save_weight` | `weight`, `date` (default today) | Record or replace a weight, within the last 3 days |
 | `get_plaza` | none | Community data |
 
@@ -180,8 +181,8 @@ Sessions are kept in an HttpOnly cookie for 30 days; passwords are stored as sal
 | `GET` `PATCH` | `/api/admin/settings` | Admin: registration settings |
 | `POST` | `/api/admin/invite-code` | Admin: regenerate the invite code |
 | `GET` | `/api/plaza?today=YYYY-MM-DD` | Community data |
-| `GET` | `/api/profile` | Returns `{ "height": 170 }`, or `null` as the height if not set |
-| `PUT` | `/api/profile` | Save the height `{ "height": 170 }` in cm, from 50 to 250 |
+| `GET` | `/api/profile` | Returns `{ "height": 170, "activity": "light" }`, with `null` for what is not set |
+| `PUT` | `/api/profile` | Save `height` (cm, from 50 to 250) and/or `activity` (`sedentary`, `light`, `moderate` or `high`) |
 | `GET` | `/api/weights` | The current user's records, oldest first |
 | `PUT` | `/api/weights/:date` | Add or replace a day's record `{ "weight": 65.5 }`; 403 if the record rules forbid it |
 | `DELETE` | `/api/weights/:date` | Delete a day's record; 403 if the record rules forbid it |

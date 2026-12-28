@@ -5,9 +5,11 @@ import { cn } from "@/lib/utils";
 interface Props {
   value: number;
   signed?: boolean;
+  // The decimals always shown
+  digits?: number;
 }
 
-export function AnimatedNumber({ value, signed }: Props) {
+export function AnimatedNumber({ value, signed, digits = 1 }: Props) {
   // Start from zero so the digits also roll on first render
   const [shown, setShown] = useState(0);
 
@@ -20,7 +22,7 @@ export function AnimatedNumber({ value, signed }: Props) {
     <NumberFlow
       value={Math.round(shown * 100) / 100}
       format={{
-        minimumFractionDigits: 1,
+        minimumFractionDigits: digits,
         maximumFractionDigits: 2,
         signDisplay: signed ? "exceptZero" : "auto",
       }}

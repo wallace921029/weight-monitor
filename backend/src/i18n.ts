@@ -17,7 +17,7 @@ const zh = {
   // MCP
   serverTitle: "轻屿",
   getWeights:
-    "查询我的体重记录（kg）、身高（cm）和当前 BMI。BMI 按中国标准：<18.5 偏瘦，18.5–23.9 正常，24–27.9 超重，≥28 肥胖。",
+    "查询我的体重记录（kg）、身高（cm）和当前 BMI。BMI 按中国标准：<18.5 偏瘦，18.5–23.9 正常，24–27.9 超重，≥28 肥胖。bmr 是基础代谢，dailyEnergy 是按活动量 activity 估算的每日总消耗（kcal，Mifflin-St Jeor 公式）；intake 是结合 BMI 给出的每日摄入建议范围 min–max（kcal），plan 为 lose 减重、trim 小幅减重、keep 保持、build 小幅增重、gain 温和增重；weeklyLoss 是减重时理论上每周可减的 kg。缺少身高、未满 18 岁或未选活动量时为 null。",
   daysParam: "返回最近多少天的记录",
   saveWeight:
     "记录我的体重，当天已有记录时覆盖。只能写今天、昨天和前天，更早的记录已锁定，也不能写未来日期。",
@@ -45,7 +45,7 @@ const en: typeof zh = {
 
   serverTitle: "Qingyu",
   getWeights:
-    "Get my weight records (kg), height (cm) and current BMI. BMI follows the Chinese standard: <18.5 underweight, 18.5–23.9 normal, 24–27.9 overweight, ≥28 obese.",
+    "Get my weight records (kg), height (cm) and current BMI. BMI follows the Chinese standard: <18.5 underweight, 18.5–23.9 normal, 24–27.9 overweight, ≥28 obese. bmr is the basal metabolic rate and dailyEnergy the daily total for the activity level (kcal, estimated by Mifflin-St Jeor); intake is the advised daily intake range min–max (kcal) according to BMI, with plan lose, trim (slight loss), keep, build (slight gain) or gain; weeklyLoss is the kg a week that would take off in theory when losing. These are null without a height, under 18, or with no activity level chosen.",
   daysParam: "How many recent days of records to return",
   saveWeight:
     "Record my weight, replacing the record of that day if there is one. Only today and the two days before can be written; older records are locked and future dates are rejected.",

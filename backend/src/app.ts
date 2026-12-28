@@ -8,7 +8,8 @@ import { accountRoutes } from "./account.ts";
 import { adminRoutes } from "./admin.ts";
 import { authenticate, authRoutes } from "./auth.ts";
 import { lockedReason } from "./dates.ts";
-import type { Store } from "./db.ts";
+import type { Activity, Store } from "./db.ts";
+import { ACTIVITY_FACTORS } from "./energy.ts";
 import { message } from "./i18n.ts";
 import { mcpEndpoint, mcpTokenRoutes } from "./mcp.ts";
 import { plazaEntries } from "./plaza.ts";
@@ -31,9 +32,10 @@ const body = {
 
 const profileBody = {
   type: "object",
-  required: ["height"],
+  anyOf: [{ required: ["height"] }, { required: ["activity"] }],
   properties: {
     height: { type: "number", minimum: 50, maximum: 250 },
+    activity: { type: "string", enum: Object.keys(ACTIVITY_FACTORS) },
   },
 };
 
@@ -91,17 +93,24 @@ export function buildApp(
 }
 
 function dataRoutes(app: FastifyInstance, store: Store) {
-  app.get("/api/profile", async (request) => ({
-    height: store.getHeight(request.user.id),
-  }));
+  const profile = (userId: number) => {
+    const { height, activity } = store.getBody(userId);
+    return { height, activity };
+  };
 
-  app.put<{ Body: { height: number } }>(
+  app.get("/api/profile", async (request) => profile(request.user.id));
+
+  app.put<{ Body: { height?: number; activity?: Activity } }>(
     "/api/profile",
     { schema: { body: profileBody } },
     async (request) => {
-      const height = Math.round(request.body.height * 10) / 10;
-      store.saveHeight(request.user.id, height);
-      return { height };
+      const { height, activity } = request.body;
+      const { id } = request.user;
+      if (height !== undefined) {
+        store.saveHeight(id, Math.round(height * 10) / 10);
+      }
+      if (activity) store.saveActivity(id, activity);
+      return profile(id);
     },
   );
 

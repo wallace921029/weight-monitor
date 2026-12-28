@@ -1,115 +1,43 @@
 import dayjs from "dayjs";
 import { PlusIcon } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useOutletContext } from "react-router";
 import { AnimatedChange } from "@/components/animated-number";
+import type { Session } from "@/components/app-layout";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { BmiCard } from "@/components/bmi-card";
+import { EnergyCard } from "@/components/energy-card";
 import { Reveal } from "@/components/reveal";
 import { StatRow } from "@/components/stat-row";
 import { WeightChart } from "@/components/weight-chart";
 import { WeightEntry } from "@/components/weight-entry";
 import { WeightHistory } from "@/components/weight-history";
 import { WeightSummary } from "@/components/weight-summary";
+import { useWeightRecords } from "@/hooks/use-weight-records";
 import { errorMessage } from "@/lib/auth";
-import { healthyMiddleWeight } from "@/lib/bmi";
-import { celebrate } from "@/lib/celebrate";
-import { changeSince, formatWeight } from "@/lib/format";
-import { getHeight, saveHeight } from "@/lib/profile";
-import {
-  deleteWeight,
-  listWeights,
-  saveWeight,
-  type WeightRecord,
-} from "@/lib/weights";
+import type { Activity } from "@/lib/energy";
+import { changeSince } from "@/lib/format";
+import { saveProfile } from "@/lib/profile";
 import { useMessages } from "@/lib/i18n";
 
 export default function HomePage() {
-  const today = dayjs().format("YYYY-MM-DD");
-  const [records, setRecords] = useState<WeightRecord[] | null>(null);
-  const [height, setHeight] = useState<number | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [entry, setEntry] = useState({ open: false, date: today, session: 0 });
-  const [params, setParams] = useSearchParams();
+  const {
+    today,
+    records,
+    profile: { height, activity },
+    setProfile,
+    failed,
+    load,
+    openEntry,
+    entry,
+  } = useWeightRecords();
+  const { user } = useOutletContext<Session>();
   const t = useMessages();
-
-  const load = useCallback(
-    () =>
-      Promise.all([listWeights(), getHeight()]).then(
-        ([weights, height]) => {
-          setRecords(weights);
-          setHeight(height);
-          setFailed(false);
-        },
-        () => setFailed(true),
-      ),
-    [],
-  );
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  function openEntry(date: string) {
-    setEntry(({ session }) => ({ open: true, date, session: session + 1 }));
-  }
-
-  // Set by the record button of the tab bar
-  useEffect(() => {
-    if (!records || !params.has("record")) return;
-    // A frame later, so that the page is on screen before the drawer slides up
-    const frame = requestAnimationFrame(() => {
-      setEntry(({ session }) => ({
-        open: true,
-        date: today,
-        session: session + 1,
-      }));
-      setParams({}, { replace: true, preventScrollReset: true });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [records, params, setParams, today]);
-
-  function closeEntry() {
-    setEntry((current) => ({ ...current, open: false }));
-  }
-
-  async function handleSave(record: WeightRecord) {
-    try {
-      const saved = await saveWeight(record);
-      setRecords((current) =>
-        [...(current ?? []).filter((r) => r.date !== saved.date), saved].sort(
-          (a, b) => a.date.localeCompare(b.date),
-        ),
-      );
-      closeEntry();
-
-      const previous = records?.findLast((r) => r.date < saved.date);
-      const isLatest = !records?.some((r) => r.date > saved.date);
-      const diff = previous ? saved.weight - previous.weight : 0;
-      // Without a height there is no target, so losing weight counts as progress
-      const goal = height ? healthyMiddleWeight(height) : 0;
-      const closer =
-        previous &&
-        Math.abs(saved.weight - goal) < Math.abs(previous.weight - goal);
-      if (isLatest && closer) {
-        celebrate();
-        toast.add({
-          type: "success",
-          title: t.home.closer(diff < 0, formatWeight(Math.abs(diff))),
-        });
-      } else {
-        toast.add({ type: "success", title: t.common.saved });
-      }
-    } catch (error) {
-      toast.add({ type: "error", title: errorMessage(error) });
-    }
-  }
 
   async function handleSaveHeight(value: number) {
     try {
-      setHeight(await saveHeight(value));
+      setProfile(await saveProfile({ height: value }));
       toast.add({ type: "success", title: t.common.saved });
       return true;
     } catch {
@@ -118,13 +46,13 @@ export default function HomePage() {
     }
   }
 
-  async function handleDelete(date: string) {
+  async function handleActivity(next: Activity) {
+    const previous = activity;
+    setProfile({ height, activity: next });
     try {
-      await deleteWeight(date);
-      setRecords((current) => (current ?? []).filter((r) => r.date !== date));
-      closeEntry();
-      toast.add({ type: "success", title: t.home.deleted });
+      await saveProfile({ activity: next });
     } catch (error) {
+      setProfile({ height, activity: previous });
       toast.add({ type: "error", title: errorMessage(error) });
     }
   }
@@ -219,21 +147,32 @@ export default function HomePage() {
                 </div>
                 <Reveal index={3}>{bmiCard}</Reveal>
               </div>
-              <Reveal index={4}>
-                <WeightHistory records={records} onSelect={openEntry} />
-              </Reveal>
+              {/* The first of this column has no divider beside the other one */}
+              <div className="grid gap-12 lg:[&>:first-child>section]:border-0 lg:[&>:first-child>section]:pt-0">
+                {height && (
+                  <Reveal index={4}>
+                    <EnergyCard
+                      weight={records.at(-1)!.weight}
+                      height={height}
+                      age={user.age}
+                      gender={user.gender}
+                      activity={activity}
+                      onActivityChange={handleActivity}
+                    />
+                  </Reveal>
+                )}
+                <Reveal index={5}>
+                  <WeightHistory
+                    preview
+                    records={records}
+                    onSelect={openEntry}
+                  />
+                </Reveal>
+              </div>
             </div>
           )}
 
-          <WeightEntry
-            open={entry.open}
-            session={entry.session}
-            initialDate={entry.date}
-            records={records}
-            onClose={closeEntry}
-            onSave={handleSave}
-            onDelete={handleDelete}
-          />
+          <WeightEntry records={records} {...entry} />
         </>
       )}
     </main>

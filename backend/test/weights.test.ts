@@ -223,6 +223,7 @@ test("weights and height are isolated per user", async () => {
   assert.deepEqual(await member.list(), [{ date: ago(0), weight: 55 }]);
   assert.deepEqual((await member.call("GET", "/api/profile")).json(), {
     height: null,
+    activity: null,
   });
 
   const remove = () => member.call("DELETE", `/api/weights/${ago(1)}`);
@@ -296,6 +297,26 @@ test("error messages follow Accept-Language", async () => {
   await app.close();
 });
 
+test("height and activity level are saved independently", async () => {
+  const { app, team } = setup();
+  const { admin } = await team();
+  const save = (body: object) => admin.call("PUT", "/api/profile", body);
+
+  await save({ height: 170 });
+  assert.deepEqual((await save({ activity: "light" })).json(), {
+    height: 170,
+    activity: "light",
+  });
+  assert.deepEqual((await save({ height: 171 })).json(), {
+    height: 171,
+    activity: "light",
+  });
+  for (const body of [{}, { activity: "extreme" }]) {
+    assert.equal((await save(body)).statusCode, 400, JSON.stringify(body));
+  }
+  await app.close();
+});
+
 test("the plaza summarises every user without exposing history", async () => {
   const { app, team, store } = setup();
   const { admin, member } = await team();
@@ -354,6 +375,7 @@ test("single-user data moves to the first account", async () => {
   ]);
   assert.deepEqual((await admin.call("GET", "/api/profile")).json(), {
     height: 172,
+    activity: null,
   });
   assert.deepEqual(await member.list(), []);
   await app.close();

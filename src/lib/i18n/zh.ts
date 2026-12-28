@@ -1,5 +1,7 @@
 export type BmiKey = "low" | "normal" | "over" | "obese";
 export type BmiGoalKey = "over" | "normal" | "middle";
+type ActivityKey = "sedentary" | "light" | "moderate" | "high";
+type PlanKey = "lose" | "trim" | "keep" | "build" | "gain";
 
 const categories: Record<BmiKey, string> = {
   low: "偏瘦",
@@ -27,6 +29,7 @@ export const zh = {
     yesterday: "昨天",
     switchLanguage: "English",
     toggleTheme: "切换深浅色",
+    back: "返回",
   },
   date: {
     day: "M月D日",
@@ -111,6 +114,10 @@ export const zh = {
     title: "历史记录",
     locked: "只能修改最近 3 天的记录",
     more: "查看更多",
+    all: (count: number) => `查看全部 ${count} 条`,
+    empty: "还没有记录",
+    recent: "最近 7 天",
+    noneRecent: "最近 7 天没有记录",
   },
   entry: {
     add: "记录体重",
@@ -151,6 +158,44 @@ export const zh = {
     }),
     target: (weight: string, bmi: number) => `目标 ${weight} kg · BMI ${bmi}`,
   },
+  energy: {
+    title: "热量参考",
+    bmr: "基础代谢 / 天",
+    daily: "总消耗 / 天",
+    activity: "活动量",
+    levels: {
+      sedentary: "久坐",
+      light: "轻度",
+      moderate: "中度",
+      high: "高强度",
+    } as Record<ActivityKey, string>,
+    hints: {
+      sedentary: "久坐为主，很少运动",
+      light: "每周运动 1–3 次",
+      moderate: "每周运动 3–5 次",
+      high: "每周运动 6–7 次",
+    } as Record<ActivityKey, string>,
+    choose: "选择活动量，查看总消耗和摄入建议",
+    intake: "建议每日摄入",
+    plans: {
+      lose: "减重",
+      trim: "小幅减重",
+      keep: "保持体重",
+      build: "小幅增重",
+      gain: "温和增重",
+    } as Record<PlanKey, string>,
+    // loss is the kg a week for the plans that lose weight
+    advice: (plan: PlanKey, loss: string) =>
+      ({
+        lose: `理论上每周约减 ${loss} kg`,
+        trim: `理论上每周约减 ${loss} kg`,
+        keep: "与总消耗基本持平",
+        build: "比总消耗多 0–10%",
+        gain: "比总消耗多 10–20%",
+      })[plan],
+    note: "按 BMI 和 Mifflin-St Jeor 公式估算，个体误差约 ±10%。孕期、哺乳期、老年人或患病时，请在医生指导下调整饮食。",
+    adultsOnly: "估算公式只适用于 18 岁及以上的成年人",
+  },
   plaza: {
     title: "广场",
     subtitle: "大家的进展",
@@ -162,8 +207,18 @@ export const zh = {
     month: "近 30 天",
     hintLost: "减重从多到少",
     hintPercent: "减重比例从高到低",
-    hintBmi: "BMI 从低到高",
+    hintBmi: "离健康值 21.2 最近优先",
     top: "前三名",
+    limited: (count: number) => `只显示前 ${count} 名和自己`,
+    distribution: "BMI 分布",
+    people: (count: number) => `${count} 人`,
+    bin: (from: number, to: string, percent: number) =>
+      `BMI ${from}–${to} · 占 ${percent}%`,
+    withYou: (bmi: string) => `包括你（${bmi}）`,
+    countShare: (category: string, count: number, percent: number) =>
+      `${category} ${count} 人（${percent}%）`,
+    countIn: (category: string, count: number) => `${category} ${count} 人`,
+    withoutBmi: (count: number) => `${count} 位成员还没有 BMI`,
     me: "我",
     updated: (day: string) => `${day}更新`,
     noRecords: "还没有记录",

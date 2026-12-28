@@ -89,11 +89,17 @@ export default function AppLayout() {
     }
   }
 
-  // The home page opens the entry drawer when it sees this parameter
+  // The pages with records open the entry drawer when they see this parameter
   function record() {
-    const home = pathname === "/";
-    navigate("/?record", { replace: home, preventScrollReset: home });
+    const here = pathname === "/" || pathname === "/history";
+    navigate(`${here ? pathname : "/"}?record`, {
+      replace: here,
+      preventScrollReset: here,
+    });
   }
+
+  // The history belongs to the first tab
+  const tab = pathname === "/history" ? "/" : pathname;
 
   if (user === undefined) {
     return failed ? (
@@ -135,7 +141,7 @@ export default function AppLayout() {
           navigation
           label={t.nav.label}
           items={tabs}
-          value={pathname}
+          value={tab}
           onChange={(path) => navigate(path)}
         />
       </nav>
@@ -149,7 +155,7 @@ export default function AppLayout() {
             navigation
             label={t.nav.label}
             items={tabs}
-            value={pathname}
+            value={tab}
             onChange={(path) => navigate(path)}
             className="p-1.5"
             itemClassName="h-13 flex-col gap-0.5 text-xs"

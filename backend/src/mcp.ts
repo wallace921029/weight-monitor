@@ -2,9 +2,10 @@ import { randomBytes } from "node:crypto";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import type { FastifyInstance } from "fastify";
 import * as z from "zod";
-import { hashToken } from "./auth.ts";
+import { ageOn, hashToken } from "./auth.ts";
 import { daysBefore, lockedReason, today } from "./dates.ts";
 import type { Store } from "./db.ts";
+import { energyOf } from "./energy.ts";
 import { languageOf, message, textIn, type Language } from "./i18n.ts";
 import { bmiOf, plazaEntries } from "./plaza.ts";
 
@@ -35,7 +36,7 @@ function createServer(store: Store, userId: number, language: Language) {
       annotations: { readOnlyHint: true },
     },
     async ({ days }) => {
-      const height = store.getHeight(userId);
+      const { height, activity, gender, birthday } = store.getBody(userId);
       const records = store.list(userId);
       const latest = records.at(-1);
       const from = daysBefore(today(), days - 1);
@@ -46,6 +47,16 @@ function createServer(store: Store, userId: number, language: Language) {
         latest: latest
           ? { ...latest, bmi: bmiOf(latest.weight, height) }
           : null,
+        activity,
+        ...(latest
+          ? energyOf(
+              latest.weight,
+              height,
+              ageOn(birthday),
+              gender,
+              activity,
+            )
+          : { bmr: null, dailyEnergy: null, intake: null }),
         records: records.filter((record) => record.date >= from),
       });
     },

@@ -5,8 +5,10 @@ import {
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
 import { buildApp } from "../src/app.ts";
+import { ageOn } from "../src/auth.ts";
 import { daysBefore, today } from "../src/dates.ts";
 import { openDatabase } from "../src/db.ts";
+import { energyOf } from "../src/energy.ts";
 
 async function setup() {
   const store = openDatabase(":memory:");
@@ -100,6 +102,11 @@ for (const mode of ["legacy", "auto"] as const) {
       today: now,
       height: 170,
       latest: { date: now, weight: 60, bmi: 20.8 },
+      activity: null,
+      // 10 × 60 + 6.25 × 170 − 5 × age − 161, rounded to tens
+      bmr: energyOf(60, 170, ageOn("1996-05-01"), "female", null).bmr,
+      dailyEnergy: null,
+      intake: null,
       records: [{ date: now, weight: 60 }],
     });
     assert.equal((await data("get_weights", { days: 36500 })).records.length, 2);
@@ -152,6 +159,49 @@ for (const mode of ["legacy", "auto"] as const) {
     await app.close();
   });
 }
+
+test("get_weights estimates the energy use of adults", async () => {
+  const { app, url, member } = await setup();
+  const ann = await member("ann");
+  const { token } = (await ann("POST", "/api/mcp-token")).json();
+  await ann("PUT", "/api/account", {
+    nickname: "ann",
+    gender: "female",
+    birthday: daysBefore(today(), 30 * 365 + 100),
+  });
+  await ann("PUT", "/api/profile", { height: 163 });
+  await ann("PUT", `/api/weights/${today()}`, { weight: 57 });
+  const { client, data } = await connect(url, token, "auto");
+
+  // 10 × 57 + 6.25 × 163 − 5 × 30 − 161 = 1277.75
+  let result = await data("get_weights");
+  assert.equal(result.bmr, 1280);
+  assert.equal(result.dailyEnergy, null);
+
+  await ann("PUT", "/api/profile", { activity: "moderate" });
+  result = await data("get_weights");
+  assert.equal(result.dailyEnergy, 1980);
+  // BMI 21.5 is about the middle of the healthy range
+  assert.deepEqual(result.intake, {
+    plan: "keep",
+    min: 1880,
+    max: 2080,
+    weeklyLoss: null,
+  });
+
+  await ann("PUT", "/api/account", {
+    nickname: "ann",
+    gender: "female",
+    birthday: daysBefore(today(), 10 * 365),
+  });
+  result = await data("get_weights");
+  assert.equal(result.bmr, null);
+  assert.equal(result.dailyEnergy, null);
+  assert.equal(result.intake, null);
+
+  await client.close();
+  await app.close();
+});
 
 test("a token only reaches its owner's data and can be revoked", async () => {
   const { app, url, member, store } = await setup();
