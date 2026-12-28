@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
+@custom-variant dark (&:is(.dark *));
+
 @theme inline {
     --color-line: var(--line);
     --color-loss: var(--loss);
@@ -54,7 +56,7 @@
 }
 
 :root {
-    color-scheme: light dark;
+    color-scheme: light;
     --background: #fbfcfa;
     --foreground: #0f1712;
     --card: #fff;
@@ -115,8 +117,8 @@
     --wash: #b4e92f;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+:root.dark {
+    color-scheme: dark;
     --background: #0b0d0c;
     --foreground: #f4f7f4;
     --card: #161a17;
@@ -145,7 +147,6 @@
       inset 0 -1px 1px rgb(255 255 255 / 0.12),
       0 3px 12px rgb(0 0 0 / 0.35);
     --sheet: rgb(24 28 25 / 0.84);
-  }
 }
 
 @layer base {

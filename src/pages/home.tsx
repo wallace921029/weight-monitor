@@ -1,5 +1,4 @@
 import dayjs from "dayjs";
-import "dayjs/locale/zh-cn";
 import { PlusIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -25,6 +24,7 @@ import {
   saveWeight,
   type WeightRecord,
 } from "@/lib/weights";
+import { useMessages } from "@/lib/i18n";
 
 export default function HomePage() {
   const today = dayjs().format("YYYY-MM-DD");
@@ -33,6 +33,7 @@ export default function HomePage() {
   const [failed, setFailed] = useState(false);
   const [entry, setEntry] = useState({ open: false, date: today, session: 0 });
   const [params, setParams] = useSearchParams();
+  const t = useMessages();
 
   const load = useCallback(
     () =>
@@ -96,10 +97,10 @@ export default function HomePage() {
         celebrate();
         toast.add({
           type: "success",
-          title: `比上次${diff < 0 ? "轻" : "重"}了 ${formatWeight(Math.abs(diff))} kg，离目标更近了！`,
+          title: t.home.closer(diff < 0, formatWeight(Math.abs(diff))),
         });
       } else {
-        toast.add({ type: "success", title: "已保存" });
+        toast.add({ type: "success", title: t.common.saved });
       }
     } catch (error) {
       toast.add({ type: "error", title: errorMessage(error) });
@@ -109,10 +110,10 @@ export default function HomePage() {
   async function handleSaveHeight(value: number) {
     try {
       setHeight(await saveHeight(value));
-      toast.add({ type: "success", title: "已保存" });
+      toast.add({ type: "success", title: t.common.saved });
       return true;
     } catch {
-      toast.add({ type: "error", title: "保存失败，请稍后重试" });
+      toast.add({ type: "error", title: t.common.requestFailed });
       return false;
     }
   }
@@ -122,14 +123,14 @@ export default function HomePage() {
       await deleteWeight(date);
       setRecords((current) => (current ?? []).filter((r) => r.date !== date));
       closeEntry();
-      toast.add({ type: "success", title: "已删除" });
+      toast.add({ type: "success", title: t.home.deleted });
     } catch (error) {
       toast.add({ type: "error", title: errorMessage(error) });
     }
   }
 
   const recordedToday = records?.some((record) => record.date === today);
-  const addLabel = recordedToday ? "修改今日体重" : "记录今日体重";
+  const addLabel = recordedToday ? t.home.editToday : t.home.addToday;
   // Change over the last days, or since the first record
   const change = (days?: number) => (
     <AnimatedChange
@@ -156,9 +157,9 @@ export default function HomePage() {
         <div className="flex items-center gap-3">
           <img src="/logo.png" alt="" className="size-12 rounded-2xl shadow-md" />
           <div>
-            <h1 className="text-2xl font-extrabold italic">轻屿</h1>
+            <h1 className="text-2xl font-extrabold italic">{t.appName}</h1>
             <p className="text-sm text-muted-foreground">
-              {dayjs().locale("zh-cn").format("M月D日 dddd")}
+              {dayjs().format(t.date.header)}
             </p>
           </div>
         </div>
@@ -177,10 +178,10 @@ export default function HomePage() {
         failed ? (
           <div className="flex flex-col items-center gap-4 py-20 text-center">
             <p className="text-muted-foreground">
-              无法加载数据，请确认后端服务已启动。
+              {t.home.offline}
             </p>
             <Button className="h-11 rounded-full px-6" onClick={load}>
-              重试
+              {t.common.retry}
             </Button>
           </div>
         ) : (
@@ -209,9 +210,9 @@ export default function HomePage() {
                     <StatRow
                       className="border-t pt-4"
                       items={[
-                        { label: "近 7 天", value: change(7) },
-                        { label: "近 30 天", value: change(30) },
-                        { label: "累计", value: change() },
+                        { label: t.stats.days7, value: change(7) },
+                        { label: t.stats.days30, value: change(30) },
+                        { label: t.stats.total, value: change() },
                       ]}
                     />
                   </Reveal>

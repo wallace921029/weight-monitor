@@ -1,5 +1,4 @@
 import dayjs from "dayjs";
-import "dayjs/locale/zh-cn";
 import { ChevronRightIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
@@ -7,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { isEditable, type WeightRecord } from "@/lib/weights";
 import { formatChange, formatWeight } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useMessages } from "@/lib/i18n";
 
 const PAGE_SIZE = 14;
 
@@ -17,6 +17,7 @@ interface Props {
 
 export function WeightHistory({ records, onSelect }: Props) {
   const [limit, setLimit] = useState(PAGE_SIZE);
+  const t = useMessages();
 
   const rows = records
     .map((record, index) => ({
@@ -33,15 +34,15 @@ export function WeightHistory({ records, onSelect }: Props) {
 
   return (
     <section className="border-t pt-8 lg:border-0 lg:pt-0">
-      <h2 className="text-base font-semibold">历史记录</h2>
+      <h2 className="text-base font-semibold">{t.history.title}</h2>
       <p className="mt-0.5 text-xs text-muted-foreground">
-        只能修改最近 3 天的记录
+        {t.history.locked}
       </p>
 
       {[...months].map(([month, items]) => (
         <div key={month}>
           <h3 className="pt-5 pb-1 text-xs font-medium text-muted-foreground">
-            {dayjs(month).format("YYYY年M月")}
+            {dayjs(month).format(t.date.month)}
           </h3>
           <ul className="divide-y">
             <AnimatePresence>
@@ -68,7 +69,7 @@ export function WeightHistory({ records, onSelect }: Props) {
                       {dayjs(row.date).date()}
                     </span>
                     <span className="text-[0.65rem] text-muted-foreground">
-                      {dayjs(row.date).locale("zh-cn").format("ddd")}
+                      {dayjs(row.date).format("ddd")}
                     </span>
                   </span>
                   <span className="flex-1 text-lg font-semibold tabular-nums">
@@ -108,7 +109,7 @@ export function WeightHistory({ records, onSelect }: Props) {
           className="mt-1 h-11 w-full rounded-2xl text-muted-foreground"
           onClick={() => setLimit(limit + PAGE_SIZE)}
         >
-          查看更多
+          {t.history.more}
         </Button>
       )}
     </section>

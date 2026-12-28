@@ -27,6 +27,7 @@ import {
   type WeightRecord,
 } from "@/lib/weights";
 import { formatWeight } from "@/lib/format";
+import { useMessages } from "@/lib/i18n";
 
 interface FormProps {
   initialDate: string;
@@ -79,6 +80,7 @@ function EntryForm({
   const [date, setDate] = useState(initialDate);
   const [draft, setDraft] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const t = useMessages();
 
   const existing = records.find((record) => record.date === date);
   const previous = records.findLast((record) => record.date < date);
@@ -105,7 +107,9 @@ function EntryForm({
   return (
     <>
       <DrawerHeader className="text-center md:text-center">
-        <DrawerTitle>{existing ? "修改记录" : "记录体重"}</DrawerTitle>
+        <DrawerTitle>
+          {existing ? t.entry.edit : t.entry.add}
+        </DrawerTitle>
       </DrawerHeader>
 
       <form
@@ -118,7 +122,7 @@ function EntryForm({
               type="button"
               variant="secondary"
               className={stepClass}
-              aria-label="减少 0.1"
+              aria-label={t.entry.decrease}
               disabled={base === undefined}
               onClick={() => step(-0.1)}
             >
@@ -126,7 +130,7 @@ function EntryForm({
             </Button>
             <Input
               ref={inputRef}
-              aria-label="体重 (kg)"
+              aria-label={t.entry.weight}
               type="number"
               inputMode="decimal"
               required
@@ -142,7 +146,7 @@ function EntryForm({
               type="button"
               variant="secondary"
               className={stepClass}
-              aria-label="增加 0.1"
+              aria-label={t.entry.increase}
               disabled={base === undefined}
               onClick={() => step(0.1)}
             >
@@ -150,13 +154,14 @@ function EntryForm({
             </Button>
           </div>
           <p className="mt-2 text-center text-xs text-muted-foreground">
-            单位 kg
-            {previous && ` · 上次 ${formatWeight(previous.weight)}`}
+            {t.entry.unit}
+            {previous &&
+              ` · ${t.entry.previous(formatWeight(previous.weight))}`}
           </p>
         </div>
 
         <label className="flex items-center justify-between gap-3 rounded-2xl bg-muted py-2 pr-2 pl-4">
-          <span className="font-medium">日期</span>
+          <span className="font-medium">{t.entry.date}</span>
           <Input
             type="date"
             required
@@ -176,7 +181,7 @@ function EntryForm({
           className="h-12 rounded-full text-base"
           disabled={busy}
         >
-          保存
+          {t.common.save}
         </Button>
 
         {existing && isEditable(date) && (
@@ -191,23 +196,25 @@ function EntryForm({
                 />
               }
             >
-              删除这条记录
+              {t.entry.deleteButton}
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>删除记录</AlertDialogTitle>
+                <AlertDialogTitle>{t.entry.deleteTitle}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  确定删除 {date} 的体重记录吗？删除后无法恢复。
+                  {t.entry.deleteConfirm(date)}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel className="h-11">取消</AlertDialogCancel>
+                <AlertDialogCancel className="h-11">
+                  {t.common.cancel}
+                </AlertDialogCancel>
                 <AlertDialogAction
                   variant="destructive"
                   className="h-11"
                   onClick={() => run(() => onDelete(date))}
                 >
-                  删除
+                  {t.common.delete}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

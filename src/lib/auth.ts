@@ -1,5 +1,6 @@
 import { isAxiosError } from "axios";
 import { api } from "@/lib/api";
+import { getMessages } from "@/lib/i18n";
 
 export type Gender = "male" | "female";
 
@@ -74,6 +75,6 @@ export function errorMessage(error: unknown) {
   return (
     (isAxiosError<{ message?: string }>(error) &&
       error.response?.data?.message) ||
-    "请求失败，请稍后重试"
+    getMessages().common.requestFailed
   );
 }

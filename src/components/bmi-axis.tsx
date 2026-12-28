@@ -1,7 +1,6 @@
 import { usePlotArea, useYAxisScale } from "recharts";
 import { BMI_CATEGORIES } from "@/lib/bmi";
-
-export const BMI_AXIS_WIDTH = 40;
+import { useMessages } from "@/lib/i18n";
 
 const BAR_WIDTH = 8;
 
@@ -12,6 +11,7 @@ interface Props {
 
 // Vertical BMI category bar drawn against the chart's weight axis
 export function BmiAxis({ height, domain: [min, max] }: Props) {
+  const t = useMessages();
   const plot = usePlotArea();
   const scale = useYAxisScale();
   if (!plot || !scale) return null;
@@ -38,7 +38,7 @@ export function BmiAxis({ height, domain: [min, max] }: Props) {
         const top = scale(segment.high)!;
         const size = scale(segment.low)! - top;
         return (
-          <g key={segment.label}>
+          <g key={segment.key}>
             <rect
               className={segment.fill}
               x={x}
@@ -54,7 +54,7 @@ export function BmiAxis({ height, domain: [min, max] }: Props) {
                 y={top + size / 2}
                 dominantBaseline="middle"
               >
-                {segment.label}
+                {t.bmi.axis[segment.key]}
               </text>
             )}
           </g>

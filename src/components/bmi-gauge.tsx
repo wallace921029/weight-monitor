@@ -9,6 +9,7 @@ import { useEffect } from "react";
 import { AnimatedNumber } from "@/components/animated-number";
 import { BMI_CATEGORIES, bmiCategory } from "@/lib/bmi";
 import { cn } from "@/lib/utils";
+import { useMessages } from "@/lib/i18n";
 
 const SCALE_MIN = BMI_CATEGORIES[0].from;
 const SCALE_SIZE = BMI_CATEGORIES.at(-1)!.to - SCALE_MIN;
@@ -30,6 +31,7 @@ function arc(from: number, to: number) {
 }
 
 export function BmiGauge({ bmi }: { bmi: number }) {
+  const t = useMessages();
   const category = bmiCategory(bmi);
   const reducedMotion = useReducedMotion();
   const progress = useMotionValue(0);
@@ -55,13 +57,13 @@ export function BmiGauge({ bmi }: { bmi: number }) {
       <svg viewBox="0 0 200 110" className="w-full overflow-visible" aria-hidden>
         {BMI_CATEGORIES.map((item, index) => (
           <motion.path
-            key={item.label}
+            key={item.key}
             d={arc(fraction(item.from) + 0.006, fraction(item.to) - 0.006)}
             fill="none"
             strokeWidth={12}
             className={cn(
               item.stroke,
-              item.label !== category.label && "opacity-30",
+              item.key !== category.key && "opacity-30",
             )}
             initial={{ pathLength: 0 }}
             animate={{ pathLength: 1 }}
@@ -70,7 +72,7 @@ export function BmiGauge({ bmi }: { bmi: number }) {
         ))}
         {BMI_CATEGORIES.slice(1).map((item) => (
           <text
-            key={item.label}
+            key={item.key}
             {...point(fraction(item.from), 66)}
             textAnchor="middle"
             dominantBaseline="middle"
@@ -93,7 +95,7 @@ export function BmiGauge({ bmi }: { bmi: number }) {
           <AnimatedNumber value={bmi} />
         </p>
         <motion.span
-          key={category.label}
+          key={category.key}
           initial={{ scale: 0, rotate: -20 }}
           animate={{ scale: 1, rotate: 0 }}
           transition={{ type: "spring", bounce: 0.6, delay: 0.9 }}
@@ -102,7 +104,7 @@ export function BmiGauge({ bmi }: { bmi: number }) {
             category.badge,
           )}
         >
-          {category.label}
+          {t.bmi.categories[category.key]}
         </motion.span>
       </div>
     </div>

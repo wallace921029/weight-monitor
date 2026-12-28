@@ -21,6 +21,7 @@ import {
 } from "@/lib/auth";
 import AuthPage from "@/pages/auth";
 import OnboardingPage from "@/pages/onboarding";
+import { useMessages } from "@/lib/i18n";
 
 export interface Session {
   user: Member;
@@ -29,20 +30,10 @@ export interface Session {
 }
 
 const links = [
-  { value: "/", text: "记录", icon: ScaleIcon },
-  { value: "/plaza", text: "广场", icon: UsersIcon },
-  { value: "/account", text: "我的", icon: UserIcon },
-];
-
-const tabs = links.map(({ value, text, icon: Icon }) => ({
-  value,
-  label: (
-    <>
-      <Icon className="size-5 sm:size-4" />
-      {text}
-    </>
-  ),
-}));
+  { value: "/", name: "log", icon: ScaleIcon },
+  { value: "/plaza", name: "plaza", icon: UsersIcon },
+  { value: "/account", name: "account", icon: UserIcon },
+] as const;
 
 export default function AppLayout() {
   // undefined while the session is being checked, null when signed out
@@ -50,6 +41,16 @@ export default function AppLayout() {
   const [failed, setFailed] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const t = useMessages();
+  const tabs = links.map(({ value, name, icon: Icon }) => ({
+    value,
+    label: (
+      <>
+        <Icon className="size-5 sm:size-4" />
+        {t.nav[name]}
+      </>
+    ),
+  }));
 
   const load = useCallback(
     () =>
@@ -84,7 +85,7 @@ export default function AppLayout() {
       navigate("/");
       setUser(null);
     } catch {
-      toast.add({ type: "error", title: "退出失败，请稍后重试" });
+      toast.add({ type: "error", title: t.nav.signOutFailed });
     }
   }
 
@@ -98,7 +99,7 @@ export default function AppLayout() {
     return failed ? (
       <div className="flex min-h-svh flex-col items-center justify-center gap-4 p-4 text-center">
         <p className="text-muted-foreground">
-          无法连接服务器，请确认后端服务已启动。
+          {t.nav.offline}
         </p>
         <Button
           className="h-11 rounded-full px-6"
@@ -107,7 +108,7 @@ export default function AppLayout() {
             load();
           }}
         >
-          重试
+          {t.common.retry}
         </Button>
       </div>
     ) : (
@@ -129,10 +130,10 @@ export default function AppLayout() {
 
   return (
     <>
-      <nav className="sticky top-3 z-40 mx-auto hidden w-80 pt-3 sm:block">
+      <nav className="sticky top-3 z-40 mx-auto hidden w-96 pt-3 sm:block">
         <LiquidTabs
           navigation
-          label="主导航"
+          label={t.nav.label}
           items={tabs}
           value={pathname}
           onChange={(path) => navigate(path)}
@@ -146,7 +147,7 @@ export default function AppLayout() {
         <nav className="flex-1">
           <LiquidTabs
             navigation
-            label="主导航"
+            label={t.nav.label}
             items={tabs}
             value={pathname}
             onChange={(path) => navigate(path)}
@@ -157,7 +158,7 @@ export default function AppLayout() {
         <LiquidGlass className="liquid-accent size-16 shrink-0 rounded-full">
           <button
             type="button"
-            aria-label="记录体重"
+            aria-label={t.nav.record}
             className="flex size-full items-center justify-center rounded-full outline-none transition-transform focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-85"
             onClick={record}
           >

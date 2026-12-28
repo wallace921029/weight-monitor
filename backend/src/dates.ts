@@ -13,8 +13,6 @@ export function daysBefore(date: string, days: number) {
 // Why the record of a date may not be saved or deleted, if it may not
 export function lockedReason(date: string) {
   const now = today();
-  if (date > now) return "不能记录未来的日期";
-  if (date < daysBefore(now, EDITABLE_DAYS - 1)) {
-    return `只能记录或修改最近 ${EDITABLE_DAYS} 天的数据`;
-  }
+  if (date > now) return "futureDate";
+  if (date < daysBefore(now, EDITABLE_DAYS - 1)) return "lockedDate";
 }

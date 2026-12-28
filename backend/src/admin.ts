@@ -1,10 +1,13 @@
 import type { FastifyInstance } from "fastify";
 import { createInviteCode, type Store } from "./db.ts";
+import { message } from "./i18n.ts";
 
 export function adminRoutes(app: FastifyInstance, store: Store) {
   app.addHook("onRequest", async (request, reply) => {
     if (!request.user.isAdmin) {
-      return reply.code(403).send({ message: "仅管理员可操作" });
+      return reply
+        .code(403)
+        .send({ message: message(request, "adminOnly") });
     }
   });
 

@@ -9,11 +9,7 @@ import {
   type Gender,
   type User,
 } from "@/lib/auth";
-
-const genders: { value: Gender; label: string }[] = [
-  { value: "male", label: "男" },
-  { value: "female", label: "女" },
-];
+import { useMessages } from "@/lib/i18n";
 
 const inputClass = "h-12 rounded-2xl px-4 text-base";
 
@@ -29,6 +25,11 @@ export function ProfileForm({ user, submitLabel, onSaved }: Props) {
   const [birthday, setBirthday] = useState(user.birthday ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const t = useMessages();
+  const genders: { value: Gender; label: string }[] = [
+    { value: "male", label: t.profile.male },
+    { value: "female", label: t.profile.female },
+  ];
 
   // Ages 5–120, as accepted by the server
   const earliest = dayjs().subtract(121, "year").add(1, "day");
@@ -43,7 +44,7 @@ export function ProfileForm({ user, submitLabel, onSaved }: Props) {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!gender) {
-      setError("请选择性别");
+      setError(t.profile.chooseGender);
       return;
     }
     setBusy(true);
@@ -66,8 +67,8 @@ export function ProfileForm({ user, submitLabel, onSaved }: Props) {
     <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
       <Input
         className={inputClass}
-        aria-label="昵称"
-        placeholder="昵称（广场中展示）"
+        aria-label={t.profile.nickname}
+        placeholder={t.profile.nicknameHint}
         autoComplete="off"
         required
         maxLength={20}
@@ -76,7 +77,7 @@ export function ProfileForm({ user, submitLabel, onSaved }: Props) {
         onChange={(event) => setNickname(event.target.value)}
       />
       <LiquidTabs
-        label="性别"
+        label={t.profile.gender}
         items={genders}
         value={gender}
         onChange={setGender}
@@ -84,9 +85,9 @@ export function ProfileForm({ user, submitLabel, onSaved }: Props) {
       />
       {/* A visible label, as empty date inputs show no placeholder on iOS */}
       <label className="flex h-12 items-center gap-3 rounded-2xl bg-muted pr-1.5 pl-4">
-        <span className="font-medium">生日</span>
+        <span className="font-medium">{t.profile.birthday}</span>
         <span className="flex-1 text-sm text-muted-foreground tabular-nums">
-          {age !== null && `${age} 岁`}
+          {age !== null && t.profile.age(age)}
         </span>
         <Input
           type="date"

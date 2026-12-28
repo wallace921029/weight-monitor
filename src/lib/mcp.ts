@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import { getLanguage } from "@/lib/i18n";
 
 export const getMcpStatus = async () =>
   (await api.get<{ enabled: boolean }>("/mcp-token")).data;
@@ -18,7 +19,10 @@ export const mcpConfig = (token: string) =>
         qingyu: {
           type: "http",
           url: `${location.origin}/api/mcp`,
-          headers: { Authorization: `Bearer ${token}` },
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Accept-Language": getLanguage(),
+          },
         },
       },
     },

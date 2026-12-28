@@ -45,14 +45,21 @@ async function setup() {
 
 type Mode = "legacy" | "auto";
 
-async function connect(url: URL, token: string, mode: Mode) {
+async function connect(
+  url: URL,
+  token: string,
+  mode: Mode,
+  headers: Record<string, string> = {},
+) {
   const client = new Client(
     { name: "test", version: "1.0.0" },
     { versionNegotiation: { mode } },
   );
   await client.connect(
     new StreamableHTTPClientTransport(url, {
-      requestInit: { headers: { authorization: `Bearer ${token}` } },
+      requestInit: {
+        headers: { authorization: `Bearer ${token}`, ...headers },
+      },
     }),
   );
   const tool = async (name: string, args: Record<string, unknown> = {}) => {
@@ -116,6 +123,32 @@ for (const mode of ["legacy", "auto"] as const) {
     }
 
     await client.close();
+    await app.close();
+  });
+}
+
+for (const mode of ["legacy", "auto"] as const) {
+  test(`tools and refusals follow Accept-Language (${mode})`, async () => {
+    const { app, url, member } = await setup();
+    const ann = await member("ann");
+    const { token } = (await ann("POST", "/api/mcp-token")).json();
+
+    for (const [language, description, refusal] of [
+      ["en-US,en", /^Record my weight/, /last 3 days/],
+      ["zh-CN", /^记录我的体重/, /最近 3 天/],
+    ] as const) {
+      const { client, tool } = await connect(url, token, mode, {
+        "accept-language": language,
+      });
+      const { tools } = await client.listTools();
+      assert.match(tools[1].description!, description);
+      const refused = await tool("save_weight", {
+        weight: 60,
+        date: "2020-01-01",
+      });
+      assert.match(refused.text, refusal);
+      await client.close();
+    }
     await app.close();
   });
 }

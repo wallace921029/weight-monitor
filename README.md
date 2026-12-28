@@ -13,7 +13,8 @@
 - **广场**：成员之间按累计、比例、近 30 天或 BMI 排名，只展示昵称、当前体重、BMI 和变化量，不展示历史记录。
 - **多用户**：邮箱注册，管理员通过邀请码和邀请链接控制谁能加入。
 - **AI 接入**：内置 MCP 服务端。
-- **界面**：移动端优先，液态玻璃导航，跟随系统深浅色，三套配色（青柠、活力绿、能量橙）。
+- **界面**：移动端优先，液态玻璃导航，深浅色默认跟随系统、也可手动固定，三套配色（青柠、活力绿、能量橙）。
+- **多语言**：中文和英文，默认跟随系统，可在「我的」页面或登录页切换。错误提示和 MCP 工具说明按请求的 `Accept-Language` 返回。
 
 ## Docker 部署
 
@@ -105,7 +106,10 @@ npm test --prefix backend
     "qingyu": {
       "type": "http",
       "url": "http://localhost:23092/api/mcp",
-      "headers": { "Authorization": "Bearer wm_..." }
+      "headers": {
+        "Authorization": "Bearer wm_...",
+        "Accept-Language": "zh"
+      }
     }
   }
 }
@@ -131,6 +135,7 @@ npm test --prefix backend
 ```text
 src/              前端
 backend/src/      后端与 MCP 服务
+src/lib/i18n/     界面文案（zh.ts、en.ts）
 backend/test/     后端测试
 scripts/dev.sh    本地开发启动脚本
 docker-compose.yml、Dockerfile、nginx.conf    部署

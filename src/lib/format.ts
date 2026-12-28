@@ -1,4 +1,5 @@
 import dayjs from "dayjs";
+import { getMessages } from "@/lib/i18n";
 import type { WeightRecord } from "@/lib/weights";
 
 const round = (value: number) => Math.round(value * 100) / 100;
@@ -14,10 +15,15 @@ export function formatChange(change: number | null) {
 }
 
 export function formatDay(date: string) {
-  if (date === dayjs().format("YYYY-MM-DD")) return "今天";
-  if (date === dayjs().subtract(1, "day").format("YYYY-MM-DD")) return "昨天";
+  const t = getMessages();
+  if (date === dayjs().format("YYYY-MM-DD")) return t.common.today;
+  if (date === dayjs().subtract(1, "day").format("YYYY-MM-DD")) {
+    return t.common.yesterday;
+  }
   const day = dayjs(date);
-  return day.format(day.isSame(dayjs(), "year") ? "M月D日" : "YYYY年M月D日");
+  return day.format(
+    day.isSame(dayjs(), "year") ? t.date.day : t.date.dayWithYear,
+  );
 }
 
 export function changeSince(

@@ -7,6 +7,7 @@ import {
 import { promisify } from "node:util";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Store, User } from "./db.ts";
+import { message } from "./i18n.ts";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -80,7 +81,9 @@ export function authenticate(store: Store) {
     const token = request.cookies[COOKIE];
     const user = token ? store.findSessionUser(hashToken(token)) : undefined;
     if (!user) {
-      return reply.code(401).send({ message: "请先登录" });
+      return reply
+        .code(401)
+        .send({ message: message(request, "signInRequired") });
     }
     request.user = user;
   };
@@ -134,23 +137,25 @@ export function authRoutes(app: FastifyInstance, store: Store, limit: number) {
         if (store.countUsers() > 0) {
           const settings = store.getSettings();
           if (!settings.registrationOpen) {
-            return { status: 403, message: "注册已关闭" };
+            return { status: 403, error: "registrationClosed" as const };
           }
           if (
             settings.inviteRequired &&
             inviteCode.trim().toUpperCase() !== settings.inviteCode
           ) {
-            return { status: 403, message: "邀请码错误" };
+            return { status: 403, error: "wrongInviteCode" as const };
           }
         }
         if (store.findUser(email)) {
-          return { status: 409, message: "该邮箱已注册" };
+          return { status: 409, error: "emailTaken" as const };
         }
         return { user: store.createUser(email, passwordHash) };
       });
 
       if (!result.user) {
-        return reply.code(result.status).send({ message: result.message });
+        return reply
+          .code(result.status)
+          .send({ message: message(request, result.error) });
       }
       startSession(store, reply, result.user.id);
       return reply.code(201).send(publicUser(result.user));
@@ -178,7 +183,9 @@ export function authRoutes(app: FastifyInstance, store: Store, limit: number) {
         !user ||
         !(await verifyPassword(request.body.password, user.passwordHash))
       ) {
-        return reply.code(401).send({ message: "邮箱或密码错误" });
+        return reply
+          .code(401)
+          .send({ message: message(request, "wrongCredentials") });
       }
       startSession(store, reply, user.id);
       return publicUser(user);

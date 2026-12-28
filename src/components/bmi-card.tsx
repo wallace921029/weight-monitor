@@ -16,6 +16,7 @@ import { StatRow } from "@/components/stat-row";
 import { calcBmi, healthyWeightRange } from "@/lib/bmi";
 import { changeSince } from "@/lib/format";
 import type { WeightRecord } from "@/lib/weights";
+import { useMessages } from "@/lib/i18n";
 
 interface Props {
   height: number | null;
@@ -24,6 +25,7 @@ interface Props {
 }
 
 export function BmiCard({ height, records, onSave }: Props) {
+  const t = useMessages();
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const popup = useRef<HTMLDivElement>(null);
@@ -35,9 +37,9 @@ export function BmiCard({ height, records, onSave }: Props) {
   const changes =
     bmi !== null && previous
       ? [
-          { label: "比上次", change: bmi - bmiOf(previous) },
-          { label: "近 30 天", change: changeSince(records, 30, bmiOf) },
-          { label: "累计", change: bmi - bmiOf(records[0]) },
+          { label: t.stats.sinceLast, change: bmi - bmiOf(previous) },
+          { label: t.stats.days30, change: changeSince(records, 30, bmiOf) },
+          { label: t.stats.total, change: bmi - bmiOf(records[0]) },
         ]
       : [];
   const [low, high] = height ? healthyWeightRange(height) : [];
@@ -52,7 +54,7 @@ export function BmiCard({ height, records, onSave }: Props) {
             className="-my-1 h-9 rounded-full text-muted-foreground"
             onClick={() => setOpen(true)}
           >
-            身高 {height} cm
+            {t.bmi.heightValue(height)}
             <PencilIcon className="size-3.5" />
           </Button>
         )}
@@ -60,18 +62,18 @@ export function BmiCard({ height, records, onSave }: Props) {
 
       {!height ? (
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-muted-foreground">填写身高后即可查看 BMI</p>
+          <p className="text-muted-foreground">{t.bmi.needHeight}</p>
           <Button
             className="h-10 rounded-full px-5"
             onClick={() => setOpen(true)}
           >
-            填写身高
+            {t.bmi.fillHeight}
           </Button>
         </div>
       ) : (
         <>
           {bmi === null ? (
-            <p className="mt-2 text-muted-foreground">记录体重后显示 BMI</p>
+            <p className="mt-2 text-muted-foreground">{t.bmi.needWeight}</p>
           ) : (
             <>
               <BmiGauge bmi={bmi} />
@@ -90,7 +92,7 @@ export function BmiCard({ height, records, onSave }: Props) {
             </>
           )}
           <p className="mt-5 text-center text-sm text-muted-foreground">
-            健康体重范围 {low!.toFixed(1)}–{high!.toFixed(1)} kg（中国标准）
+            {t.bmi.healthyRange(low!.toFixed(1), high!.toFixed(1))}
           </p>
         </>
       )}
@@ -131,6 +133,7 @@ function HeightForm({
 }) {
   const [value, setValue] = useState(height?.toString() ?? "");
   const [busy, setBusy] = useState(false);
+  const t = useMessages();
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -142,7 +145,7 @@ function HeightForm({
   return (
     <>
       <DrawerHeader className="text-center md:text-center">
-        <DrawerTitle>身高</DrawerTitle>
+        <DrawerTitle>{t.bmi.height}</DrawerTitle>
       </DrawerHeader>
       <form
         className="flex flex-col gap-5 overflow-y-auto px-5 pt-4 pb-[calc(1.25rem+max(env(safe-area-inset-bottom),var(--drawer-keyboard-inset,0px)))]"
@@ -151,7 +154,7 @@ function HeightForm({
         <div>
           <Input
             ref={inputRef}
-            aria-label="身高 (cm)"
+            aria-label={t.bmi.heightInput}
             type="number"
             inputMode="decimal"
             required
@@ -164,7 +167,7 @@ function HeightForm({
             className="h-20 [appearance:textfield] rounded-2xl text-center text-5xl font-semibold tabular-nums placeholder:text-muted-foreground/40 md:text-5xl [&::-webkit-inner-spin-button]:appearance-none"
           />
           <p className="mt-2 text-center text-xs text-muted-foreground">
-            单位 cm
+            {t.bmi.heightUnit}
           </p>
         </div>
         <Button
@@ -172,7 +175,7 @@ function HeightForm({
           className="h-12 rounded-full text-base"
           disabled={busy}
         >
-          保存
+          {t.common.save}
         </Button>
       </form>
     </>

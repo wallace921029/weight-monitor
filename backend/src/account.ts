@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { ageOn, publicUser } from "./auth.ts";
 import type { Gender, Store } from "./db.ts";
+import { message } from "./i18n.ts";
 
 const body = {
   type: "object",
@@ -27,10 +28,14 @@ export function accountRoutes(app: FastifyInstance, store: Store) {
       const { id } = request.user;
       const age = ageOn(birthday);
       if (age < 5 || age > 120) {
-        return reply.code(400).send({ message: "请选择有效的生日" });
+        return reply
+          .code(400)
+          .send({ message: message(request, "invalidBirthday") });
       }
       if (store.isNicknameTaken(nickname, id)) {
-        return reply.code(409).send({ message: "昵称已被使用" });
+        return reply
+          .code(409)
+          .send({ message: message(request, "nicknameTaken") });
       }
       store.saveAccount(id, nickname, gender, birthday);
       return publicUser({ ...request.user, nickname, gender, birthday });

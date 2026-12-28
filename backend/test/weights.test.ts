@@ -278,6 +278,24 @@ test("only the last three days can be saved or deleted", async () => {
   await app.close();
 });
 
+test("error messages follow Accept-Language", async () => {
+  const { app } = setup();
+  const answer = async (language?: string) =>
+    (
+      await app.inject({
+        url: "/api/weights",
+        headers: language ? { "accept-language": language } : {},
+      })
+    ).json().message;
+
+  assert.equal(await answer("en-GB,en;q=0.9"), "Please sign in");
+  assert.equal(await answer("fr"), "Please sign in");
+  assert.equal(await answer("zh-CN,zh;q=0.9"), "请先登录");
+  assert.equal(await answer("*"), "请先登录");
+  assert.equal(await answer(), "请先登录");
+  await app.close();
+});
+
 test("the plaza summarises every user without exposing history", async () => {
   const { app, team, store } = setup();
   const { admin, member } = await team();

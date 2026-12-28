@@ -1,7 +1,9 @@
+import type { BmiGoalKey } from "@/lib/i18n";
+
 // Chinese adult BMI classification (WS/T 428-2013), the same for both sexes
 export const BMI_CATEGORIES = [
   {
-    label: "偏瘦",
+    key: "low" as const,
     from: 15,
     to: 18.5,
     bar: "bg-bmi-low",
@@ -10,7 +12,7 @@ export const BMI_CATEGORIES = [
     badge: "bg-bmi-low/12 text-bmi-low",
   },
   {
-    label: "正常",
+    key: "normal" as const,
     from: 18.5,
     to: 24,
     bar: "bg-bmi-normal",
@@ -19,7 +21,7 @@ export const BMI_CATEGORIES = [
     badge: "bg-bmi-normal/12 text-bmi-normal",
   },
   {
-    label: "超重",
+    key: "over" as const,
     from: 24,
     to: 28,
     bar: "bg-bmi-over",
@@ -28,7 +30,7 @@ export const BMI_CATEGORIES = [
     badge: "bg-bmi-over/12 text-bmi-over",
   },
   {
-    label: "肥胖",
+    key: "obese" as const,
     from: 28,
     to: 32,
     bar: "bg-bmi-obese",
@@ -65,15 +67,15 @@ export function healthyMiddleWeight(height: number) {
 // The next step towards the middle of the healthy range
 export function nextBmiGoal(weight: number, height: number) {
   const bmi = calcBmi(weight, height);
-  const [goalBmi, name] =
+  const [goalBmi, goal]: [number, BmiGoalKey] =
     bmi >= 28
-      ? [27.9, "超重范围"]
+      ? [27.9, "over"]
       : bmi >= 24
-        ? [23.9, "正常范围"]
+        ? [23.9, "normal"]
         : bmi < 18.5
-          ? [18.5, "正常范围"]
-          : [HEALTHY_MIDDLE, "健康中值"];
+          ? [18.5, "normal"]
+          : [HEALTHY_MIDDLE, "middle"];
   const target = Math.round(goalBmi * squareMeters(height) * 10) / 10;
   const change = Math.round((target - weight) * 10) / 10;
-  return { bmi: goalBmi, name, target, change };
+  return { bmi: goalBmi, goal, target, change };
 }

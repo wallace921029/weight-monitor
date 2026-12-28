@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { BMI_AXIS_WIDTH, BmiAxis } from "@/components/bmi-axis";
+import { BmiAxis } from "@/components/bmi-axis";
 import {
   ChartContainer,
   ChartTooltip,
@@ -21,17 +21,7 @@ import { StatRow } from "@/components/stat-row";
 import { BMI_CATEGORIES, calcBmi } from "@/lib/bmi";
 import { formatWeight } from "@/lib/format";
 import type { WeightRecord } from "@/lib/weights";
-
-const ranges = [
-  { value: "30", label: "30 天", days: 30 },
-  { value: "90", label: "90 天", days: 90 },
-  { value: "365", label: "1 年", days: 365 },
-  { value: "all", label: "全部", days: null },
-];
-
-const config = {
-  weight: { label: "体重 (kg)", color: "var(--line)" },
-} satisfies ChartConfig;
+import { useMessages } from "@/lib/i18n";
 
 function axisTicks(values: number[]) {
   const low = Math.min(...values) - 0.2;
@@ -64,9 +54,20 @@ function PulseDot({ cx, cy }: { cx?: number; cy?: number }) {
 
 export function WeightChart({ records, height }: Props) {
   const [range, setRange] = useState("30");
+  const t = useMessages();
+  const ranges = [
+    { value: "30", label: t.chart.range30, days: 30 },
+    { value: "90", label: t.chart.range90, days: 90 },
+    { value: "365", label: t.chart.range365, days: 365 },
+    { value: "all", label: t.chart.rangeAll, days: null },
+  ];
+  const config = {
+    weight: { label: t.chart.weightUnit, color: "var(--line)" },
+  } satisfies ChartConfig;
 
   const { days, label } = ranges.find((item) => item.value === range)!;
-  const period = days ? label : "历史";
+  // Null for the whole history
+  const period = days ? label : null;
   const start = days
     ? dayjs()
         .subtract(days - 1, "day")
@@ -105,12 +106,12 @@ export function WeightChart({ records, height }: Props) {
   return (
     <section>
       <h2 className="sr-only">
-        {height ? "体重与 BMI 趋势" : "体重趋势"}
+        {height ? t.chart.titleWithBmi : t.chart.title}
       </h2>
 
       {data.length === 0 ? (
         <p className="flex h-56 items-center justify-center text-sm text-muted-foreground sm:h-72">
-          这个时间范围内没有记录
+          {t.chart.empty}
         </p>
       ) : (
         <>
@@ -118,7 +119,7 @@ export function WeightChart({ records, height }: Props) {
             className="mt-3 flex justify-between text-xs text-muted-foreground"
             aria-hidden="true"
           >
-            <span>体重 kg</span>
+            <span>{t.chart.weightAxis}</span>
             {height && <span>BMI</span>}
           </div>
           <ChartContainer
@@ -129,7 +130,7 @@ export function WeightChart({ records, height }: Props) {
               // Remounting replays the drawing animation for the new range
               key={range}
               data={data}
-              margin={{ top: 8, right: height ? BMI_AXIS_WIDTH : 8, left: 0 }}
+              margin={{ top: 8, right: height ? t.bmi.axisWidth : 8, left: 0 }}
             >
               <defs>
                 <linearGradient id="weight-fill" x1="0" y1="0" x2="0" y2="1">
@@ -173,7 +174,9 @@ export function WeightChart({ records, height }: Props) {
                     }
                     formatter={(value) => (
                       <dl className="grid flex-1 grid-cols-[auto_auto] justify-between gap-x-4 gap-y-1 tabular-nums">
-                        <dt className="text-muted-foreground">体重</dt>
+                        <dt className="text-muted-foreground">
+                          {t.chart.weight}
+                        </dt>
                         <dd className="text-right font-medium">
                           {formatWeight(Number(value))} kg
                         </dd>
@@ -225,7 +228,7 @@ export function WeightChart({ records, height }: Props) {
       )}
 
       <LiquidTabs
-        label="时间范围"
+        label={t.chart.rangeLabel}
         className="mx-auto mt-4 max-w-sm"
         items={ranges}
         value={range}
@@ -237,11 +240,11 @@ export function WeightChart({ records, height }: Props) {
           className="mt-6"
           items={[
             {
-              label: `${period}最低`,
+              label: t.chart.lowest(period),
               value: formatWeight(Math.min(...weights)),
             },
             {
-              label: `${period}最高`,
+              label: t.chart.highest(period),
               value: formatWeight(Math.max(...weights)),
             },
           ]}

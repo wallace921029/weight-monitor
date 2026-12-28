@@ -9,6 +9,7 @@ import { adminRoutes } from "./admin.ts";
 import { authenticate, authRoutes } from "./auth.ts";
 import { lockedReason } from "./dates.ts";
 import type { Store } from "./db.ts";
+import { message } from "./i18n.ts";
 import { mcpEndpoint, mcpTokenRoutes } from "./mcp.ts";
 import { plazaEntries } from "./plaza.ts";
 
@@ -59,9 +60,9 @@ export function buildApp(
   app.register(cookie);
   app.register(rateLimit, {
     global: false,
-    errorResponseBuilder: (_, context) => ({
+    errorResponseBuilder: (request, context) => ({
       statusCode: context.statusCode,
-      message: "操作太频繁，请稍后再试",
+      message: message(request, "tooManyRequests"),
     }),
   });
 
@@ -76,7 +77,9 @@ export function buildApp(
     scope.register(async (members) => {
       members.addHook("onRequest", async (request, reply) => {
         if (request.user.birthday === null) {
-          return reply.code(403).send({ message: "请先完善资料" });
+          return reply
+            .code(403)
+            .send({ message: message(request, "profileRequired") });
         }
       });
       dataRoutes(members, store);
@@ -108,8 +111,10 @@ function dataRoutes(app: FastifyInstance, store: Store) {
     "/api/weights/:date",
     { schema: { params, body } },
     async (request, reply) => {
-      const message = lockedReason(request.params.date);
-      if (message) return reply.code(403).send({ message });
+      const locked = lockedReason(request.params.date);
+      if (locked) {
+        return reply.code(403).send({ message: message(request, locked) });
+      }
       const weight = Math.round(request.body.weight * 100) / 100;
       return store.save(request.user.id, request.params.date, weight);
     },
@@ -119,10 +124,14 @@ function dataRoutes(app: FastifyInstance, store: Store) {
     "/api/weights/:date",
     { schema: { params } },
     async (request, reply) => {
-      const message = lockedReason(request.params.date);
-      if (message) return reply.code(403).send({ message });
+      const locked = lockedReason(request.params.date);
+      if (locked) {
+        return reply.code(403).send({ message: message(request, locked) });
+      }
       if (!store.remove(request.user.id, request.params.date)) {
-        return reply.code(404).send({ message: "该日期没有记录" });
+        return reply
+          .code(404)
+          .send({ message: message(request, "noRecord") });
       }
       return reply.code(204).send();
     },

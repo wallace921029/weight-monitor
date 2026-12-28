@@ -10,15 +10,9 @@ import { bmiCategory } from "@/lib/bmi";
 import { formatChange, formatDay, formatWeight } from "@/lib/format";
 import { getPlaza, type PlazaEntry } from "@/lib/plaza";
 import { cn } from "@/lib/utils";
+import { useMessages } from "@/lib/i18n";
 
-const metrics = [
-  { key: "totalChange", label: "累计", unit: "kg", hint: "减重从多到少" },
-  { key: "totalPercent", label: "比例", unit: "%", hint: "减重比例从高到低" },
-  { key: "monthChange", label: "近 30 天", unit: "kg", hint: "减重从多到少" },
-  { key: "bmi", label: "BMI", unit: "", hint: "BMI 从低到高" },
-] as const;
-
-type Metric = (typeof metrics)[number]["key"];
+type Metric = "totalChange" | "totalPercent" | "monthChange" | "bmi";
 
 const BMI_BAR_MAX = 32;
 
@@ -26,6 +20,14 @@ export default function PlazaPage() {
   const [entries, setEntries] = useState<PlazaEntry[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [metric, setMetric] = useState<Metric>("totalChange");
+  const t = useMessages();
+  const { total, percent, month, hintLost, hintPercent, hintBmi } = t.plaza;
+  const metrics = [
+    { key: "totalChange", label: total, unit: "kg", hint: hintLost },
+    { key: "totalPercent", label: percent, unit: "%", hint: hintPercent },
+    { key: "monthChange", label: month, unit: "kg", hint: hintLost },
+    { key: "bmi", label: "BMI", unit: "", hint: hintBmi },
+  ] as const;
 
   const load = useCallback(
     () =>
@@ -61,18 +63,20 @@ export default function PlazaPage() {
   return (
     <main className="mx-auto max-w-lg px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-8">
       <header className="mb-4">
-        <h1 className="text-2xl font-extrabold italic">广场</h1>
+        <h1 className="text-2xl font-extrabold italic">{t.plaza.title}</h1>
         <p className="text-sm text-muted-foreground">
-          {entries ? `${entries.length} 位成员 · ${hint}` : "大家的进展"}
+          {entries
+            ? `${t.plaza.members(entries.length)} · ${hint}`
+            : t.plaza.subtitle}
         </p>
       </header>
 
       {entries === null ? (
         failed ? (
           <div className="flex flex-col items-center gap-4 py-20">
-            <p className="text-muted-foreground">加载失败</p>
+            <p className="text-muted-foreground">{t.plaza.loadFailed}</p>
             <Button className="h-11 rounded-full px-6" onClick={load}>
-              重试
+              {t.common.retry}
             </Button>
           </div>
         ) : (
@@ -81,7 +85,7 @@ export default function PlazaPage() {
       ) : (
         <>
           <LiquidTabs
-            label="排序方式"
+            label={t.plaza.sortLabel}
             className="mb-6"
             items={metrics.map(({ key, label }) => ({ value: key, label }))}
             value={metric}
@@ -131,14 +135,14 @@ export default function PlazaPage() {
                         {entry.nickname}
                         {entry.isMe && (
                           <span className="ml-1.5 font-bold text-line">
-                            我
+                            {t.plaza.me}
                           </span>
                         )}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {entry.date
-                          ? `${formatDay(entry.date)}更新`
-                          : "还没有记录"}
+                          ? t.plaza.updated(formatDay(entry.date))
+                          : t.plaza.noRecords}
                       </p>
                     </div>
                     <p
@@ -191,11 +195,13 @@ export default function PlazaPage() {
                         <span>
                           {formatWeight(entry.weight)} kg
                           {category &&
-                            ` · BMI ${entry.bmi!.toFixed(1)} ${category.label}`}
+                            ` · BMI ${entry.bmi!.toFixed(1)} ${t.bmi.categories[category.key]}`}
                         </span>
                         <span>
-                          30 天 {formatChange(entry.monthChange)} · 累计{" "}
-                          {formatChange(entry.totalChange)}
+                          {t.plaza.changes(
+                            formatChange(entry.monthChange),
+                            formatChange(entry.totalChange),
+                          )}
                         </span>
                       </p>
                     )}

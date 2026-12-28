@@ -34,17 +34,33 @@ import {
   updateSettings,
   type RegistrationSettings,
 } from "@/lib/auth";
+import {
+  getPreference,
+  setPreference,
+  useMessages,
+  type LanguagePreference,
+} from "@/lib/i18n";
 import { choosePalette, getPalette, PALETTES } from "@/lib/palette";
+import { chooseTheme, getTheme, THEMES } from "@/lib/theme";
 
 export default function AccountPage() {
   const { user, setUser, signOut } = useOutletContext<Session>();
   const [editing, setEditing] = useState(false);
   const [palette, setPalette] = useState(getPalette);
+  const [preference, setChosen] = useState(getPreference);
+  const [theme, setTheme] = useState(getTheme);
+  const t = useMessages();
+  const languages: { value: LanguagePreference; label: string }[] = [
+    { value: "system", label: t.account.system },
+    // Each language is named in itself
+    { value: "zh", label: "中文" },
+    { value: "en", label: "English" },
+  ];
   const popup = useRef<HTMLDivElement>(null);
 
   return (
     <main className="mx-auto max-w-lg px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-8">
-      <h1 className="text-2xl font-extrabold italic">我的</h1>
+      <h1 className="text-2xl font-extrabold italic">{t.account.title}</h1>
       <div className="mt-6 grid gap-8">
         <Reveal index={0}>
           <section className="flex flex-col items-center text-center">
@@ -59,8 +75,9 @@ export default function AccountPage() {
               {user.email}
             </p>
             <p className="text-sm text-muted-foreground">
-              {user.gender === "male" ? "男" : "女"} · {user.age} 岁 ·{" "}
-              {user.isAdmin ? "管理员" : "成员"}
+              {user.gender === "male" ? t.profile.male : t.profile.female} ·{" "}
+              {t.profile.age(user.age)} ·{" "}
+              {user.isAdmin ? t.account.admin : t.account.member}
             </p>
             <Button
               variant="link"
@@ -68,21 +85,63 @@ export default function AccountPage() {
               onClick={() => setEditing(true)}
             >
               <PencilIcon />
-              编辑资料
+              {t.account.editProfile}
             </Button>
           </section>
         </Reveal>
 
         <Reveal index={1}>
           <section className="border-t pt-8">
-            <h2 className="mb-3 text-base font-semibold">配色</h2>
+            <h2 className="mb-3 text-base font-semibold">
+              {t.account.palette}
+            </h2>
             <LiquidTabs
-              label="配色"
-              items={PALETTES}
+              label={t.account.palette}
+              items={PALETTES.map((value) => ({
+                value,
+                label: t.account[value],
+              }))}
               value={palette}
               onChange={(next) => {
                 choosePalette(next);
                 setPalette(next);
+              }}
+            />
+          </section>
+        </Reveal>
+
+        <Reveal index={1}>
+          <section className="border-t pt-8">
+            <h2 className="mb-3 text-base font-semibold">
+              {t.account.theme}
+            </h2>
+            <LiquidTabs
+              label={t.account.theme}
+              items={THEMES.map((value) => ({
+                value,
+                label: t.account[value],
+              }))}
+              value={theme}
+              onChange={(next) => {
+                chooseTheme(next);
+                setTheme(next);
+              }}
+            />
+          </section>
+        </Reveal>
+
+        <Reveal index={1}>
+          <section className="border-t pt-8">
+            <h2 className="mb-3 text-base font-semibold">
+              {t.account.language}
+            </h2>
+            <LiquidTabs
+              label={t.account.language}
+              items={languages}
+              value={preference}
+              onChange={(next) => {
+                setPreference(next);
+                setChosen(next);
               }}
             />
           </section>
@@ -105,7 +164,7 @@ export default function AccountPage() {
             onClick={signOut}
           >
             <LogOutIcon />
-            退出登录
+            {t.common.signOut}
           </Button>
         </Reveal>
       </div>
@@ -118,12 +177,12 @@ export default function AccountPage() {
             initialFocus={() => popup.current}
           >
             <DrawerHeader className="text-center md:text-center">
-              <DrawerTitle>编辑资料</DrawerTitle>
+              <DrawerTitle>{t.account.editProfile}</DrawerTitle>
             </DrawerHeader>
             <div className="overflow-y-auto px-5 pt-4 pb-[calc(1.25rem+max(env(safe-area-inset-bottom),var(--drawer-keyboard-inset,0px)))]">
               <ProfileForm
                 user={user}
-                submitLabel="保存"
+                submitLabel={t.common.save}
                 onSaved={(saved) => {
                   setUser(saved);
                   setEditing(false);
@@ -142,6 +201,7 @@ const inviteLink = (code: string) => `${location.origin}/?invite=${code}`;
 function RegistrationCard() {
   const [settings, setSettings] = useState<RegistrationSettings | null>(null);
   const [busy, setBusy] = useState(false);
+  const t = useMessages();
 
   useEffect(() => {
     getSettings().then(setSettings, (error) =>
@@ -163,9 +223,9 @@ function RegistrationCard() {
     try {
       // Only available on localhost or HTTPS
       await navigator.clipboard.writeText(inviteLink(settings!.inviteCode));
-      toast.add({ type: "success", title: "邀请链接已复制" });
+      toast.add({ type: "success", title: t.registration.linkCopied });
     } catch {
-      toast.add({ type: "error", title: "复制失败，请手动复制" });
+      toast.add({ type: "error", title: t.common.copyFailed });
     }
   }
 
@@ -175,13 +235,13 @@ function RegistrationCard() {
 
   return (
     <section className="border-t pt-8">
-      <h2 className="text-base font-semibold">注册设置</h2>
+      <h2 className="text-base font-semibold">{t.registration.title}</h2>
 
       <label className="mt-3 flex min-h-12 items-center justify-between gap-3">
         <span>
-          开放注册
+          {t.registration.open}
           <span className="block text-xs text-muted-foreground">
-            关闭后任何人都无法注册新账号
+            {t.registration.openHint}
           </span>
         </span>
         <Switch
@@ -194,9 +254,9 @@ function RegistrationCard() {
       </label>
       <label className="mt-2 flex min-h-12 items-center justify-between gap-3">
         <span>
-          需要邀请码
+          {t.registration.inviteRequired}
           <span className="block text-xs text-muted-foreground">
-            关闭后无需邀请码即可注册
+            {t.registration.inviteHint}
           </span>
         </span>
         <Switch
@@ -210,7 +270,9 @@ function RegistrationCard() {
 
       {registrationOpen && inviteRequired && (
         <div className="mt-6 text-center">
-          <p className="text-xs text-muted-foreground">邀请码（可重复使用）</p>
+          <p className="text-xs text-muted-foreground">
+            {t.registration.code}
+          </p>
           <p className="my-2 font-mono text-4xl font-semibold tracking-[0.2em] select-all">
             {inviteCode}
           </p>
@@ -220,7 +282,7 @@ function RegistrationCard() {
           <div className="flex justify-center gap-2">
             <Button className="h-10 rounded-full px-5" onClick={copy}>
               <CopyIcon />
-              复制邀请链接
+              {t.registration.copyLink}
             </Button>
             <AlertDialog>
               <AlertDialogTrigger
@@ -233,23 +295,27 @@ function RegistrationCard() {
                 }
               >
                 <RefreshCwIcon />
-                重新生成
+                {t.registration.regenerate}
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>重新生成邀请码</AlertDialogTitle>
+                  <AlertDialogTitle>
+                    {t.registration.regenerateTitle}
+                  </AlertDialogTitle>
                   <AlertDialogDescription>
-                    旧邀请码会立即失效，已注册的账号不受影响。
+                    {t.registration.regenerateHint}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel className="h-11">取消</AlertDialogCancel>
+                  <AlertDialogCancel className="h-11">
+                    {t.common.cancel}
+                  </AlertDialogCancel>
                   <AlertDialogCancel
                     variant="default"
                     className="h-11"
                     onClick={() => apply(regenerateInviteCode)}
                   >
-                    生成
+                    {t.registration.generate}
                   </AlertDialogCancel>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -260,7 +326,7 @@ function RegistrationCard() {
 
       {registrationOpen && !inviteRequired && (
         <p className="mt-3 rounded-2xl bg-bmi-over/12 p-3 text-sm">
-          当前任何能访问本站的人都可以注册，并看到广场里的数据。
+          {t.registration.publicWarning}
         </p>
       )}
     </section>

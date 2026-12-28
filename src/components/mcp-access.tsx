@@ -19,11 +19,13 @@ import {
   getMcpStatus,
   mcpConfig,
 } from "@/lib/mcp";
+import { useMessages } from "@/lib/i18n";
 
 export function McpAccess() {
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const t = useMessages();
 
   useEffect(() => {
     getMcpStatus().then(
@@ -59,9 +61,9 @@ export function McpAccess() {
     try {
       // Only available on localhost or HTTPS
       await navigator.clipboard.writeText(mcpConfig(token!));
-      toast.add({ type: "success", title: "配置已复制" });
+      toast.add({ type: "success", title: t.mcp.configCopied });
     } catch {
-      toast.add({ type: "error", title: "复制失败，请手动复制" });
+      toast.add({ type: "error", title: t.common.copyFailed });
     }
   }
 
@@ -69,9 +71,9 @@ export function McpAccess() {
 
   return (
     <section className="border-t pt-8">
-      <h2 className="text-base font-semibold">AI 助手接入（MCP）</h2>
+      <h2 className="text-base font-semibold">{t.mcp.title}</h2>
       <p className="mt-1 text-xs text-muted-foreground">
-        让 Agent 帮你记录体重、查看广场。拿到配置的人可以读写你的体重记录，请勿分享。
+        {t.mcp.intro}
       </p>
 
       {token && (
@@ -80,7 +82,7 @@ export function McpAccess() {
             {mcpConfig(token)}
           </pre>
           <p className="mt-2 text-xs text-muted-foreground">
-            令牌只显示这一次，离开页面后无法再查看。
+            {t.mcp.once}
           </p>
         </>
       )}
@@ -89,20 +91,22 @@ export function McpAccess() {
         {token && (
           <Button className="h-10 rounded-full px-5" onClick={copy}>
             <CopyIcon />
-            复制配置
+            {t.mcp.copyConfig}
           </Button>
         )}
         {enabled ? (
           <>
             <Confirm
-              label="重新生成"
-              description="旧令牌会立即失效，需要把新配置填到 Agent 里。"
+              label={t.mcp.regenerate}
+              title={t.mcp.regenerateTitle}
+              description={t.mcp.regenerateHint}
               disabled={busy}
               onConfirm={generate}
             />
             <Confirm
-              label="停用"
-              description="令牌会立即失效，Agent 将无法再访问。"
+              label={t.mcp.disable}
+              title={t.mcp.disableTitle}
+              description={t.mcp.disableHint}
               disabled={busy}
               onConfirm={disable}
             />
@@ -113,7 +117,7 @@ export function McpAccess() {
             disabled={busy}
             onClick={generate}
           >
-            生成访问令牌
+            {t.mcp.create}
           </Button>
         )}
       </div>
@@ -123,15 +127,19 @@ export function McpAccess() {
 
 function Confirm({
   label,
+  title,
   description,
   disabled,
   onConfirm,
 }: {
   label: string;
+  title: string;
   description: string;
   disabled: boolean;
   onConfirm: () => void;
 }) {
+  const t = useMessages();
+
   return (
     <AlertDialog>
       <AlertDialogTrigger
@@ -147,17 +155,19 @@ function Confirm({
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{label}访问令牌</AlertDialogTitle>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel className="h-11">取消</AlertDialogCancel>
+          <AlertDialogCancel className="h-11">
+            {t.common.cancel}
+          </AlertDialogCancel>
           <AlertDialogCancel
             variant="default"
             className="h-11"
             onClick={onConfirm}
           >
-            确定
+            {t.common.confirm}
           </AlertDialogCancel>
         </AlertDialogFooter>
       </AlertDialogContent>

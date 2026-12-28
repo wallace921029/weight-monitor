@@ -1,15 +1,11 @@
 // The colours of each palette are defined in index.css
-export const PALETTES = [
-  { value: "lime", label: "青柠" },
-  { value: "green", label: "活力绿" },
-  { value: "orange", label: "能量橙" },
-] as const;
+export const PALETTES = ["lime", "green", "orange"] as const;
 
-export type Palette = (typeof PALETTES)[number]["value"];
+export type Palette = (typeof PALETTES)[number];
 
 export function getPalette(): Palette {
   const saved = localStorage.getItem("color");
-  return PALETTES.find((item) => item.value === saved)?.value ?? "lime";
+  return PALETTES.find((item) => item === saved) ?? "lime";
 }
 
 export function applyPalette(palette: Palette) {

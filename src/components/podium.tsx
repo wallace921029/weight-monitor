@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { AnimatedNumber } from "@/components/animated-number";
 import { UserAvatar } from "@/components/user-avatar";
 import { cn } from "@/lib/utils";
+import { useMessages } from "@/lib/i18n";
 
 // In ranking order; the winner is shown in the middle
 const places = [
@@ -33,9 +34,11 @@ interface Props {
 }
 
 export function Podium({ leaders, unit, signed }: Props) {
+  const t = useMessages();
+
   return (
     <ol
-      aria-label="前三名"
+      aria-label={t.plaza.top}
       className="grid grid-cols-3 items-end gap-1"
     >
       {leaders.map(({ nickname, value }, index) => {

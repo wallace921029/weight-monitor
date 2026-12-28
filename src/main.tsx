@@ -4,10 +4,12 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router";
 import { Toaster } from "@/components/ui/toast";
 import { applyPalette, getPalette } from "@/lib/palette";
+import { applyTheme } from "@/lib/theme";
 import { router } from "./router";
 import "./index.css";
 
 applyPalette(getPalette());
+applyTheme();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

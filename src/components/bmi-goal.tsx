@@ -3,9 +3,12 @@ import { motion } from "motion/react";
 import { AnimatedNumber } from "@/components/animated-number";
 import { nextBmiGoal } from "@/lib/bmi";
 import { formatWeight } from "@/lib/format";
+import { useMessages } from "@/lib/i18n";
 
 export function BmiGoal({ weight, height }: { weight: number; height: number }) {
-  const { bmi, name, target, change } = nextBmiGoal(weight, height);
+  const t = useMessages();
+  const { bmi, goal, target, change } = nextBmiGoal(weight, height);
+  const text = t.bmi.goal(change < 0, goal);
   const Icon =
     change === 0 ? CheckIcon : change < 0 ? TrendingDownIcon : TrendingUpIcon;
 
@@ -19,20 +22,19 @@ export function BmiGoal({ weight, height }: { weight: number; height: number }) 
         <p className="font-medium">
           <Icon className="mr-1.5 inline size-4 text-line" />
           {change === 0 ? (
-            "已达到健康区间中值，继续保持"
+            t.bmi.reached
           ) : (
             <>
-              再{change < 0 ? "减" : "增"}{" "}
+              {text.before}{" "}
               <strong className="text-2xl font-extrabold text-line italic tabular-nums">
                 <AnimatedNumber value={Math.abs(change)} />
               </strong>{" "}
-              kg {name === "健康中值" ? "到达" : "进入"}
-              {name}
+              {text.after}
             </>
           )}
         </p>
         <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-          目标 {formatWeight(target)} kg · BMI {bmi}
+          {t.bmi.target(formatWeight(target), bmi)}
         </p>
     </motion.div>
   );

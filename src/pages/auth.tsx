@@ -11,6 +11,8 @@ import {
   type AuthConfig,
   type User,
 } from "@/lib/auth";
+import { useMessages } from "@/lib/i18n";
+import { QuickSettings } from "@/components/quick-settings";
 
 export default function AuthPage({
   onSignIn,
@@ -28,6 +30,7 @@ export default function AuthPage({
   const [inviteCode, setInviteCode] = useState(invite);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const t = useMessages();
 
   useEffect(() => {
     getAuthConfig().then(setConfig, (cause) => setError(errorMessage(cause)));
@@ -37,15 +40,15 @@ export default function AuthPage({
     config?.needsSetup || (wantsRegister && config?.registrationOpen),
   );
   const title = config?.needsSetup
-    ? "创建管理员账号"
+    ? t.auth.createAdmin
     : registering
-      ? "注册账号"
-      : "欢迎回来";
+      ? t.auth.signUp
+      : t.auth.welcome;
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (registering && password !== confirm) {
-      setError("两次输入的密码不一致");
+      setError(t.auth.passwordMismatch);
       return;
     }
     setBusy(true);
@@ -66,6 +69,7 @@ export default function AuthPage({
 
   return (
     <main className="mx-auto flex min-h-svh max-w-sm flex-col justify-center gap-6 px-4 py-8">
+      <QuickSettings />
       <motion.div
         className="flex flex-col items-center gap-3"
         initial={{ opacity: 0, y: -24 }}
@@ -90,7 +94,9 @@ export default function AuthPage({
             transition={{ type: "spring", bounce: 0.5, duration: 0.9 }}
           />
         </span>
-        <h1 className="text-2xl font-semibold tracking-tight">轻屿</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {t.appName}
+        </h1>
       </motion.div>
 
       <motion.section
@@ -102,7 +108,7 @@ export default function AuthPage({
         <h2 className="text-lg font-semibold">{title}</h2>
         {config?.needsSetup && (
           <p className="mt-1 text-sm text-muted-foreground">
-            第一个账号将成为管理员，已有的体重数据会归到这个账号。
+            {t.auth.adminHint}
           </p>
         )}
 
@@ -110,8 +116,8 @@ export default function AuthPage({
           <Input
             className={inputClass}
             type="email"
-            aria-label="邮箱"
-            placeholder="邮箱"
+            aria-label={t.auth.email}
+            placeholder={t.auth.email}
             autoComplete="email"
             autoCapitalize="none"
             required
@@ -122,8 +128,8 @@ export default function AuthPage({
           <Input
             className={inputClass}
             type="password"
-            aria-label="密码"
-            placeholder={registering ? "密码（至少 8 位）" : "密码"}
+            aria-label={t.auth.password}
+            placeholder={registering ? t.auth.newPassword : t.auth.password}
             autoComplete={registering ? "new-password" : "current-password"}
             required
             minLength={registering ? 8 : undefined}
@@ -135,8 +141,8 @@ export default function AuthPage({
             <Input
               className={inputClass}
               type="password"
-              aria-label="确认密码"
-              placeholder="确认密码"
+              aria-label={t.auth.confirmPassword}
+              placeholder={t.auth.confirmPassword}
               autoComplete="new-password"
               required
               value={confirm}
@@ -146,8 +152,8 @@ export default function AuthPage({
           {registering && config?.inviteRequired && (
             <Input
               className={`${inputClass} uppercase placeholder:normal-case`}
-              aria-label="邀请码"
-              placeholder="邀请码"
+              aria-label={t.auth.inviteCode}
+              placeholder={t.auth.inviteCode}
               autoComplete="off"
               autoCapitalize="characters"
               required
@@ -168,7 +174,7 @@ export default function AuthPage({
             className="h-12 rounded-full text-base active:scale-95"
             disabled={busy || !config}
           >
-            {registering ? "注册" : "登录"}
+            {registering ? t.auth.register : t.auth.signIn}
           </Button>
         </form>
 
@@ -183,10 +189,10 @@ export default function AuthPage({
                   setError("");
                 }}
               >
-                {registering ? "已有账号？去登录" : "没有账号？去注册"}
+                {registering ? t.auth.toSignIn : t.auth.toRegister}
               </Button>
             ) : (
-              "管理员已关闭注册"
+              t.auth.closed
             )}
           </div>
         )}

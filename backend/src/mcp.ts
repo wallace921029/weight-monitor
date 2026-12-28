@@ -5,27 +5,32 @@ import * as z from "zod";
 import { hashToken } from "./auth.ts";
 import { daysBefore, lockedReason, today } from "./dates.ts";
 import type { Store } from "./db.ts";
+import { languageOf, message, textIn, type Language } from "./i18n.ts";
 import { bmiOf, plazaEntries } from "./plaza.ts";
 
 const result = (data: object) => ({
   content: [{ type: "text" as const, text: JSON.stringify(data) }],
 });
 
-function createServer(store: Store, userId: number) {
-  const server = new McpServer({ name: "qingyu", title: "轻屿", version: "1.0.0" });
+function createServer(store: Store, userId: number, language: Language) {
+  const text = textIn(language);
+  const server = new McpServer({
+    name: "qingyu",
+    title: text.serverTitle,
+    version: "1.0.0",
+  });
 
   server.registerTool(
     "get_weights",
     {
-      description:
-        "查询我的体重记录（kg）、身高（cm）和当前 BMI。BMI 按中国标准：<18.5 偏瘦，18.5–23.9 正常，24–27.9 超重，≥28 肥胖。",
+      description: text.getWeights,
       inputSchema: z.object({
         days: z
           .int()
           .min(1)
           .max(36500)
           .default(30)
-          .describe("返回最近多少天的记录"),
+          .describe(text.daysParam),
       }),
       annotations: { readOnlyHint: true },
     },
@@ -49,17 +54,16 @@ function createServer(store: Store, userId: number) {
   server.registerTool(
     "save_weight",
     {
-      description:
-        "记录我的体重，当天已有记录时覆盖。只能写今天、昨天和前天，更早的记录已锁定，也不能写未来日期。",
+      description: text.saveWeight,
       inputSchema: z.object({
-        weight: z.number().min(20).max(500).describe("体重，单位 kg"),
-        date: z.iso.date().optional().describe("YYYY-MM-DD，省略表示今天"),
+        weight: z.number().min(20).max(500).describe(text.weightParam),
+        date: z.iso.date().optional().describe(text.dateParam),
       }),
       annotations: { idempotentHint: true },
     },
     async ({ weight, date = today() }) => {
-      const message = lockedReason(date);
-      if (message) return { ...result({ message }), isError: true };
+      const locked = lockedReason(date);
+      if (locked) return { ...result({ message: text[locked] }), isError: true };
       return result(store.save(userId, date, Math.round(weight * 100) / 100));
     },
   );
@@ -67,8 +71,7 @@ function createServer(store: Store, userId: number) {
   server.registerTool(
     "get_plaza",
     {
-      description:
-        "查看广场上所有成员的昵称、当前体重（kg）、BMI、近 30 天变化 monthChange、累计变化 totalChange（kg，负数为减重）和累计比例 totalPercent（%）。isMe 表示我自己。",
+      description: text.getPlaza,
       annotations: { readOnlyHint: true },
     },
     async () => result(plazaEntries(store, userId, today())),
@@ -79,8 +82,12 @@ function createServer(store: Store, userId: number) {
 
 // Stateless Streamable HTTP, authorized by a personal access token only
 export function mcpEndpoint(app: FastifyInstance, store: Store) {
-  const handler = createMcpHandler(({ authInfo }) =>
-    createServer(store, Number(authInfo!.clientId)),
+  const handler = createMcpHandler(({ authInfo, requestInfo }) =>
+    createServer(
+      store,
+      Number(authInfo!.clientId),
+      languageOf(requestInfo?.headers.get("accept-language")),
+    ),
   );
   app.addHook("onClose", () => handler.close());
 
@@ -94,7 +101,7 @@ export function mcpEndpoint(app: FastifyInstance, store: Store) {
         return reply
           .code(401)
           .header("www-authenticate", "Bearer")
-          .send({ message: "访问令牌无效" });
+          .send({ message: message(request, "invalidToken") });
       }
 
       // The SDK speaks web standard requests; the body is already parsed
