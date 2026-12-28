@@ -1,0 +1,227 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@theme inline {
+    --color-line: var(--line);
+    --color-loss: var(--loss);
+    --color-gain: var(--gain);
+    --color-bmi-low: var(--bmi-low);
+    --color-bmi-normal: var(--bmi-normal);
+    --color-bmi-over: var(--bmi-over);
+    --color-bmi-obese: var(--bmi-obese);
+    --font-heading: var(--font-sans);
+    --font-sans: 'Geist Variable', sans-serif;
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    color-scheme: light dark;
+    --background: #fbfcfa;
+    --foreground: #0f1712;
+    --card: #fff;
+    --card-foreground: #0f1712;
+    --popover: #fff;
+    --popover-foreground: #0f1712;
+    --secondary: rgb(15 40 25 / 0.07);
+    --secondary-foreground: #0f1712;
+    --muted: rgb(15 40 25 / 0.06);
+    --muted-foreground: #5f6d65;
+    --accent: rgb(15 40 25 / 0.07);
+    --accent-foreground: #0f1712;
+    --destructive: #d93a26;
+    --border: rgb(15 40 25 / 0.1);
+    --input: rgb(15 40 25 / 0.14);
+    --radius: 0.875rem;
+
+    /* The palette: fills, lines and text, and the second colour of the wash */
+    --primary: #c6f22e;
+    --primary-foreground: #162000;
+    --line: light-dark(#4c7d00, #c6f22e);
+    --wash: #2fd98b;
+    --ring: var(--line);
+
+    /* Green is progress, orange is the other way */
+    --loss: light-dark(#07995a, #31dc8d);
+    --gain: light-dark(#e4570b, #ff8b4d);
+    --bmi-low: light-dark(#1b8fde, #4db5ff);
+    --bmi-normal: light-dark(#10a862, #2fd486);
+    --bmi-over: light-dark(#e28a00, #ffb525);
+    --bmi-obese: light-dark(#ee4933, #ff6b55);
+
+    --glass: rgb(255 255 255 / 0.55);
+    --glass-shadow:
+      inset 0 1px 1px rgb(255 255 255 / 0.9),
+      inset 0 -1px 1px rgb(255 255 255 / 0.5),
+      0 0 0 1px rgb(15 40 25 / 0.07),
+      0 10px 30px -12px rgb(15 60 35 / 0.3);
+    --drop: rgb(255 255 255 / 0.8);
+    --drop-shadow:
+      inset 0 1px 1px #fff,
+      0 0 0 1px rgb(15 40 25 / 0.05),
+      0 3px 12px rgb(15 60 35 / 0.16);
+    --sheet: rgb(252 253 251 / 0.84);
+}
+
+:root[data-palette="orange"] {
+    --primary: #ff5a1f;
+    --primary-foreground: #fff;
+    --line: light-dark(#e8470a, #ff7a42);
+    --wash: #ffc21f;
+}
+
+:root[data-palette="green"] {
+    --primary: #0fa968;
+    --primary-foreground: #fff;
+    --line: light-dark(#07995a, #31dc8d);
+    --wash: #b4e92f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0b0d0c;
+    --foreground: #f4f7f4;
+    --card: #161a17;
+    --card-foreground: #f4f7f4;
+    --popover: #161a17;
+    --popover-foreground: #f4f7f4;
+    --secondary: rgb(255 255 255 / 0.09);
+    --secondary-foreground: #f4f7f4;
+    --muted: rgb(255 255 255 / 0.07);
+    --muted-foreground: #98a39c;
+    --accent: rgb(255 255 255 / 0.09);
+    --accent-foreground: #f4f7f4;
+    --destructive: #ff6b55;
+    --border: rgb(255 255 255 / 0.1);
+    --input: rgb(255 255 255 / 0.15);
+
+    --glass: rgb(36 42 38 / 0.55);
+    --glass-shadow:
+      inset 0 1px 1px rgb(255 255 255 / 0.2),
+      inset 0 -1px 1px rgb(255 255 255 / 0.08),
+      0 0 0 1px rgb(255 255 255 / 0.07),
+      0 12px 32px -10px rgb(0 0 0 / 0.7);
+    --drop: rgb(255 255 255 / 0.12);
+    --drop-shadow:
+      inset 0 1px 1px rgb(255 255 255 / 0.35),
+      inset 0 -1px 1px rgb(255 255 255 / 0.12),
+      0 3px 12px rgb(0 0 0 / 0.35);
+    --sheet: rgb(24 28 25 / 0.84);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  html {
+    @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+    }
+}
+
+/* A wash of colour at the top of every page, fading into it */
+body::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 34rem;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      70% 60% at 100% 0%,
+      color-mix(in srgb, var(--wash) 36%, transparent),
+      transparent
+    ),
+    linear-gradient(
+      color-mix(in srgb, var(--primary) 30%, transparent),
+      color-mix(in srgb, var(--primary) 9%, transparent) 55%,
+      transparent
+    );
+}
+
+/* The default mask padding makes large numbers noticeably taller */
+number-flow-react {
+  --number-flow-mask-height: 0.1em;
+}
+
+/* Keep toasts above the tab bar on phones */
+@media (width < 40rem) {
+  [data-slot="toast-viewport"] {
+    bottom: calc(5.75rem + env(safe-area-inset-bottom));
+  }
+}
+/* Liquid glass: a clear pane with bright edges that bends what is behind it */
+.liquid-glass {
+  position: relative;
+  background: var(--glass);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(18px) saturate(1.6);
+}
+
+/* The record button is the one pane in the palette colour */
+.liquid-accent {
+  background: color-mix(in srgb, var(--primary) 90%, transparent);
+  color: var(--primary-foreground);
+}
+
+.liquid-drop {
+  background: var(--drop);
+  box-shadow: var(--drop-shadow);
+}
+
+/* Sheets and dialogs are glass too */
+[data-slot="drawer-popup"],
+[data-slot="alert-dialog-content"] {
+  --drawer-bleed-background: var(--sheet);
+  background-color: var(--sheet);
+  backdrop-filter: blur(32px) saturate(1.6);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.18);
+}
+
+[data-slot="drawer-overlay"],
+[data-slot="alert-dialog-overlay"] {
+  background-color: rgb(8 14 10 / 0.3);
+}

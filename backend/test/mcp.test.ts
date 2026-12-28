@@ -1,0 +1,166 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  Client,
+  StreamableHTTPClientTransport,
+} from "@modelcontextprotocol/client";
+import { buildApp } from "../src/app.ts";
+import { daysBefore, today } from "../src/dates.ts";
+import { openDatabase } from "../src/db.ts";
+
+async function setup() {
+  const store = openDatabase(":memory:");
+  const app = buildApp(store);
+  const origin = await app.listen({ host: "127.0.0.1", port: 0 });
+  const url = new URL("/api/mcp", origin);
+
+  async function member(name: string, inviteCode?: string) {
+    const registered = await app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      payload: {
+        email: `${name}@example.com`,
+        password: "password123",
+        inviteCode,
+      },
+    });
+    const cookies = Object.fromEntries(
+      registered.cookies.map(({ name, value }) => [name, value]),
+    );
+    const call = (
+      method: "GET" | "POST" | "PUT" | "DELETE",
+      url: string,
+      payload?: object,
+    ) => app.inject({ method, url, payload, cookies });
+    await call("PUT", "/api/account", {
+      nickname: name,
+      gender: "female",
+      birthday: "1996-05-01",
+    });
+    return call;
+  }
+
+  return { app, url, member, store };
+}
+
+type Mode = "legacy" | "auto";
+
+async function connect(url: URL, token: string, mode: Mode) {
+  const client = new Client(
+    { name: "test", version: "1.0.0" },
+    { versionNegotiation: { mode } },
+  );
+  await client.connect(
+    new StreamableHTTPClientTransport(url, {
+      requestInit: { headers: { authorization: `Bearer ${token}` } },
+    }),
+  );
+  const tool = async (name: string, args: Record<string, unknown> = {}) => {
+    const response = await client.callTool({ name, arguments: args });
+    const [content] = response.content as { text: string }[];
+    return { isError: response.isError === true, text: content.text };
+  };
+  const data = async (name: string, args?: Record<string, unknown>) =>
+    JSON.parse((await tool(name, args)).text);
+  return { client, tool, data };
+}
+
+// Clients of the 2025 and the 2026-07-28 protocol revisions both work
+for (const mode of ["legacy", "auto"] as const) {
+  test(`an agent manages weights and reads the plaza (${mode})`, async () => {
+    const { app, url, member, store } = await setup();
+    const ann = await member("ann");
+    const { token } = (await ann("POST", "/api/mcp-token")).json();
+    const { client, tool, data } = await connect(url, token, mode);
+    const now = today();
+
+    assert.deepEqual(
+      (await client.listTools()).tools.map((item) => item.name),
+      ["get_weights", "save_weight", "get_plaza"],
+    );
+
+    await ann("PUT", "/api/profile", { height: 170 });
+    store.save(1, "2020-01-01", 61.24);
+    assert.deepEqual(await data("save_weight", { weight: 60.004 }), {
+      date: now,
+      weight: 60,
+    });
+    for (const date of [daysBefore(now, -1), daysBefore(now, 3)]) {
+      const refused = await tool("save_weight", { weight: 60, date });
+      assert.equal(refused.isError, true, date);
+    }
+    assert.deepEqual(await data("get_weights"), {
+      today: now,
+      height: 170,
+      latest: { date: now, weight: 60, bmi: 20.8 },
+      records: [{ date: now, weight: 60 }],
+    });
+    assert.equal((await data("get_weights", { days: 36500 })).records.length, 2);
+
+    const [me] = await data("get_plaza");
+    assert.equal(me.nickname, "ann");
+    assert.equal(me.isMe, true);
+    assert.equal(me.totalChange, -1.24);
+
+    // Agents have no way to delete records
+    assert.equal(
+      await tool("delete_weight", { date: now }).then(
+        (response) => response.isError,
+        () => true,
+      ),
+      true,
+    );
+    assert.equal((await data("get_weights", { days: 36500 })).records.length, 2);
+    for (const args of [{ weight: 5 }, { weight: 60, date: "2026-02-30" }]) {
+      assert.equal((await tool("save_weight", args)).isError, true);
+    }
+
+    await client.close();
+    await app.close();
+  });
+}
+
+test("a token only reaches its owner's data and can be revoked", async () => {
+  const { app, url, member, store } = await setup();
+  const ann = await member("ann");
+  const { inviteCode } = (await ann("GET", "/api/admin/settings")).json();
+  const bea = await member("bea", inviteCode);
+  store.save(1, "2020-01-01", 70);
+  const status = async (authorization?: string) => {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        ...(authorization && { authorization }),
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+    });
+    await response.arrayBuffer();
+    return response.status;
+  };
+
+  assert.deepEqual((await bea("GET", "/api/mcp-token")).json(), {
+    enabled: false,
+  });
+  const first = (await bea("POST", "/api/mcp-token")).json().token;
+  const { client, data } = await connect(url, first, "auto");
+  assert.deepEqual((await data("get_weights", { days: 36500 })).records, []);
+  await client.close();
+
+  const second = (await bea("POST", "/api/mcp-token")).json().token;
+  assert.equal(await status(), 401);
+  assert.equal(await status("Bearer wrong"), 401);
+  assert.equal(await status(`Bearer ${first}`), 401);
+  assert.equal(await status(`Bearer ${second}`), 200);
+  await bea("DELETE", "/api/mcp-token");
+  assert.equal(await status(`Bearer ${second}`), 401);
+
+  // The token opens nothing but the MCP endpoint
+  const rest = await app.inject({
+    url: "/api/weights",
+    headers: { authorization: `Bearer ${second}` },
+  });
+  assert.equal(rest.statusCode, 401);
+  await app.close();
+});

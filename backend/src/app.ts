@@ -1,0 +1,137 @@
+import cookie from "@fastify/cookie";
+import rateLimit from "@fastify/rate-limit";
+import Fastify, {
+  type FastifyInstance,
+  type FastifyServerOptions,
+} from "fastify";
+import { accountRoutes } from "./account.ts";
+import { adminRoutes } from "./admin.ts";
+import { authenticate, authRoutes } from "./auth.ts";
+import { lockedReason } from "./dates.ts";
+import type { Store } from "./db.ts";
+import { mcpEndpoint, mcpTokenRoutes } from "./mcp.ts";
+import { plazaEntries } from "./plaza.ts";
+
+const params = {
+  type: "object",
+  required: ["date"],
+  properties: {
+    date: { type: "string", format: "date" },
+  },
+};
+
+const body = {
+  type: "object",
+  required: ["weight"],
+  properties: {
+    weight: { type: "number", minimum: 20, maximum: 500 },
+  },
+};
+
+const profileBody = {
+  type: "object",
+  required: ["height"],
+  properties: {
+    height: { type: "number", minimum: 50, maximum: 250 },
+  },
+};
+
+const plazaQuery = {
+  type: "object",
+  required: ["today"],
+  properties: {
+    today: { type: "string", format: "date" },
+  },
+};
+
+interface Options extends FastifyServerOptions {
+  authRateLimit?: number;
+}
+
+export function buildApp(
+  store: Store,
+  { authRateLimit = 30, ...options }: Options = {},
+) {
+  const app = Fastify(options);
+
+  app.addHook("onClose", async () => store.close());
+  app.decorateRequest("user");
+  app.register(cookie);
+  app.register(rateLimit, {
+    global: false,
+    errorResponseBuilder: (_, context) => ({
+      statusCode: context.statusCode,
+      message: "操作太频繁，请稍后再试",
+    }),
+  });
+
+  // Routes are registered as plugins so that the hooks above apply to them
+  app.register(async (scope) => authRoutes(scope, store, authRateLimit));
+  app.register(async (scope) => mcpEndpoint(scope, store));
+
+  app.register(async (scope) => {
+    scope.addHook("onRequest", authenticate(store));
+    scope.register(async (admin) => adminRoutes(admin, store));
+    accountRoutes(scope, store);
+    scope.register(async (members) => {
+      members.addHook("onRequest", async (request, reply) => {
+        if (request.user.birthday === null) {
+          return reply.code(403).send({ message: "请先完善资料" });
+        }
+      });
+      dataRoutes(members, store);
+      mcpTokenRoutes(members, store);
+    });
+  });
+
+  return app;
+}
+
+function dataRoutes(app: FastifyInstance, store: Store) {
+  app.get("/api/profile", async (request) => ({
+    height: store.getHeight(request.user.id),
+  }));
+
+  app.put<{ Body: { height: number } }>(
+    "/api/profile",
+    { schema: { body: profileBody } },
+    async (request) => {
+      const height = Math.round(request.body.height * 10) / 10;
+      store.saveHeight(request.user.id, height);
+      return { height };
+    },
+  );
+
+  app.get("/api/weights", async (request) => store.list(request.user.id));
+
+  app.put<{ Params: { date: string }; Body: { weight: number } }>(
+    "/api/weights/:date",
+    { schema: { params, body } },
+    async (request, reply) => {
+      const message = lockedReason(request.params.date);
+      if (message) return reply.code(403).send({ message });
+      const weight = Math.round(request.body.weight * 100) / 100;
+      return store.save(request.user.id, request.params.date, weight);
+    },
+  );
+
+  app.delete<{ Params: { date: string } }>(
+    "/api/weights/:date",
+    { schema: { params } },
+    async (request, reply) => {
+      const message = lockedReason(request.params.date);
+      if (message) return reply.code(403).send({ message });
+      if (!store.remove(request.user.id, request.params.date)) {
+        return reply.code(404).send({ message: "该日期没有记录" });
+      }
+      return reply.code(204).send();
+    },
+  );
+
+  app.get<{ Querystring: { today: string } }>(
+    "/api/plaza",
+    { schema: { querystring: plazaQuery } },
+    async (request) =>
+      plazaEntries(store, request.user.id, request.query.today),
+  );
+}

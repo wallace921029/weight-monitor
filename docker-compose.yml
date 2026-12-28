@@ -1,0 +1,38 @@
+name: qingyu
+
+services:
+  api:
+    build:
+      context: .
+      target: api
+    restart: unless-stopped
+    environment:
+      # Only reachable through nginx, whose forwarded headers can be trusted
+      TRUST_PROXY: "true"
+      # Decides which day "today" is for the MCP tools
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - data:/data
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:30806/api/auth/config').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  data:
